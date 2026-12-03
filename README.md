@@ -1,12 +1,16 @@
- Công nghệ sử dụng
+# Mind Match
+
+Ứng dụng kết nối gia sư và học viên. Các luồng tài khoản, xác thực email, hồ sơ cá nhân và duyệt hồ sơ gia sư đã hoạt động. Các trang ghép đôi, tin nhắn và lịch hẹn hiện là màn hình giữ chỗ.
+
+## Công nghệ sử dụng
 
 - **Frontend:** [React](https://react.dev/) + [Vite](https://vitejs.dev/)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) (Icons)
 - **Routing:** [React Router v6](https://reactrouter.com/)
 - **Backend as a Service (BaaS):** [Firebase](https://firebase.google.com/)
   - **Firebase Authentication:** Quản lý đăng ký, đăng nhập và phân quyền (Mentor / Mentee).
-  - **Cloud Firestore:** Lưu trữ thông tin người dùng, hồ sơ, dữ liệu matching và lịch hẹn (sessions).
-  - **Firebase Realtime Database:** Quản lý luồng tin nhắn và trạng thái trực tuyến tức thì.
+  - **Cloud Firestore:** Lưu hồ sơ người dùng và hồ sơ gia sư gửi duyệt.
+  - **Firebase Realtime Database:** Dịch vụ dự kiến dùng cho tin nhắn và trạng thái trực tuyến.
 
 ---
 
@@ -16,12 +20,17 @@
 - Gia sư mở **Hồ sơ**, chọn **Lưu và gửi duyệt** và xem kết quả tại cùng trang. Hồ sơ bị từ chối hiển thị lý do và có thể chỉnh sửa để gửi lại. Admin xem bản hồ sơ tại thời điểm gia sư gửi.
 - Admin đăng nhập bằng email đã xác thực rồi mở **Duyệt gia sư** tại `/admin/tutors`. Chỉ tài khoản có quyền Admin mới được đọc danh sách và lưu kết quả duyệt.
 
+## Chạy sau khi clone
+
+Dùng Node.js 24 và npm để chạy theo môi trường đã kiểm tra. Chạy lệnh trong thư mục chứa `package.json`. Nếu cần chạy lại `npm ci` trên Windows, hãy dừng Vite bằng `Ctrl+C` trước để giải phóng `esbuild.exe`.
+
 ### Dùng dự án Firebase của bạn
 
 1. Sao chép `.env.example` thành `.env` rồi điền thông tin của ứng dụng web từ Firebase Console.
-2. Bật phương thức **Email/Password** trong Authentication và tạo cơ sở dữ liệu Cloud Firestore. Với dự án Firebase mới, chạy lệnh sau để triển khai quy tắc. Với dự án đã có quy tắc, gộp các quyền cho `users` và `tutorApplications` vào quy tắc đang dùng trước khi triển khai.
+2. Bật phương thức **Email/Password** trong Authentication và tạo cơ sở dữ liệu Cloud Firestore. Quản trị viên có thể triển khai quy tắc cho dự án Firebase mới bằng các lệnh dưới đây. Với dự án đã có quy tắc, gộp quyền cho `users` và `tutorApplications` vào quy tắc đang dùng trước khi triển khai.
 
    ```powershell
+   npx --yes firebase-tools login
    npx --yes firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
    ```
 
@@ -32,23 +41,32 @@
    npm run dev
    ```
 
+Firebase Authentication gửi thư xác thực đến địa chỉ đã đăng ký. Nếu trước đó dùng Emulator, hãy mở terminal mới và đăng ký tài khoản trong dự án Firebase này.
+
 ### Chạy thử cục bộ bằng Firebase Emulator Suite
 
-Chạy các lệnh sau trong terminal thứ nhất. Firestore Emulator cần Java.
+Chạy các lệnh sau trong terminal thứ nhất. Cài Java 21 trở lên để chạy Firestore Emulator. Chế độ này dùng dự án thử nghiệm cục bộ `demo-mindmatch`.
 
 ```powershell
 npm ci
 npx --yes firebase-tools emulators:start --only auth,firestore --project demo-mindmatch
 ```
 
-Trong terminal thứ hai, chạy ứng dụng với chế độ Emulator.
+Trong terminal thứ hai, chạy ứng dụng với chế độ Emulator. Nếu dùng PowerShell:
 
 ```powershell
 $env:VITE_USE_FIREBASE_EMULATORS = "true"
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra, đăng ký tài khoản thử và mở liên kết xác thực do Authentication Emulator in trong terminal thứ nhất. Kiểm thử với hai tài khoản riêng cho gia sư và Admin.
+Nếu dùng Command Prompt:
+
+```cmd
+set "VITE_USE_FIREBASE_EMULATORS=true"
+npm run dev
+```
+
+Mở địa chỉ Vite in ra và đăng ký bằng email thử nghiệm. Authentication Emulator in liên kết xác thực ở terminal thứ nhất hoặc trong `firebase-debug.log`. Mở liên kết đó, rồi quay lại Mind Match và chọn **Tôi đã xác thực**. Để kiểm thử duyệt hồ sơ, tạo hai tài khoản riêng cho gia sư và Admin. [Tài liệu Firebase Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth)
 
 ### Cấp quyền Admin
 
@@ -65,6 +83,12 @@ await adminAuth.setCustomUserClaims(user.uid, { ...user.customClaims, admin: tru
 ```
 
 Sau khi được cấp quyền, Admin đăng xuất rồi đăng nhập lại để nhận quyền mới. [Tài liệu Firebase về custom claims](https://firebase.google.com/docs/auth/admin/custom-claims)
+
+## Chia sẻ mã nguồn trên GitHub
+
+- Commit mã nguồn, `.env.example`, `package-lock.json`, `firebase.json` và `firestore.rules` để người khác có thể cài và chạy cùng cấu hình.
+- Giữ `.env`, tệp khóa riêng của service account Firebase, tài khoản thử và nhật ký Firebase trên máy. Kiểm tra danh sách tệp bằng `git status --short` trước khi commit.
+- Khi chia sẻ repo cho người kiểm thử, gửi kèm hướng dẫn chạy Emulator ở trên. Người cần nhận email thật có thể cấu hình một dự án Firebase riêng.
 
 ---
 
