@@ -1,0 +1,408 @@
+[debug] [2026-12-02T12:04:05.188Z] ----------------------------------------------------------------------
+[debug] [2026-12-02T12:04:05.194Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js emulators:start --only auth,firestore --project demo-mindmatch
+[debug] [2026-12-02T12:04:05.195Z] CLI Version:   15.37.0
+[debug] [2026-12-02T12:04:05.196Z] Platform:      win32
+[debug] [2026-12-02T12:04:05.196Z] Node Version:  v24.19.0
+[debug] [2026-12-02T12:04:05.196Z] Detected Agent: codex_cli
+[debug] [2026-12-02T12:04:05.197Z] Time:          Wed Dec 02 2026 19:04:05 GMT+0700 (Indochina Time)
+[debug] [2026-12-02T12:04:05.197Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-02T12:04:05.229Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-12-02T12:04:09.728Z] Resolved Java binary from java.home: C:\Program Files\Java\jdk-24\bin\java.exe
+[debug] [2026-12-02T12:04:09.729Z] Parsed Java major version: 24
+[info] i  emulators: Starting emulators: auth, firestore {"metadata":{"emulator":{"name":"hub"},"message":"Starting emulators: auth, firestore"}}
+[info] i  emulators: Detected demo project ID "demo-mindmatch", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail. {"metadata":{"emulator":{"name":"hub"},"message":"Detected demo project ID \"demo-mindmatch\", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail."}}
+[debug] [2026-12-02T12:04:09.760Z] [logging] Logging Emulator only supports listening on one address (127.0.0.1). Not listening on ::1
+[debug] [2026-12-02T12:04:09.761Z] assigned listening specs for emulators {"user":{"auth":[{"address":"127.0.0.1","family":"IPv4","port":9099}],"firestore":[{"address":"127.0.0.1","family":"IPv4","port":8080}],"firestore.websocket":[{"address":"127.0.0.1","family":"IPv4","port":9150}],"hub":[{"address":"127.0.0.1","family":"IPv4","port":4400},{"address":"::1","family":"IPv6","port":4400}],"ui":[{"address":"127.0.0.1","family":"IPv4","port":4000},{"address":"::1","family":"IPv6","port":4000}],"logging":[{"address":"127.0.0.1","family":"IPv4","port":4500}]},"metadata":{"message":"assigned listening specs for emulators"}}
+[debug] [2026-12-02T12:04:09.770Z] Write emulator hub locator at C:\Users\ADMIN\AppData\Local\Temp\hub-demo-mindmatch.json
+[info] i  firestore: downloading cloud-firestore-emulator-v1.22.0.jar... {"metadata":{"emulator":{"name":"firestore"},"message":"downloading cloud-firestore-emulator-v1.22.0.jar..."}}
+[debug] [2026-12-02T12:04:09.797Z] >>> [apiv2][query] GET https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar 
+[debug] [2026-12-02T12:04:10.245Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-12-02T12:04:10.245Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[debug] [2026-12-02T12:04:10.525Z] <<< [apiv2][status] GET https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar 200
+[debug] [2026-12-02T12:04:10.525Z] <<< [apiv2][body] GET https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar [stream]
+[debug] [2026-12-02T12:06:22.987Z] Ignoring unsupported arg: auto_download {"metadata":{"emulator":{"name":"firestore"},"message":"Ignoring unsupported arg: auto_download"}}
+[debug] [2026-12-02T12:06:22.988Z] Ignoring unsupported arg: single_project_mode_error {"metadata":{"emulator":{"name":"firestore"},"message":"Ignoring unsupported arg: single_project_mode_error"}}
+[debug] [2026-12-02T12:06:22.988Z] Starting Firestore Emulator with command {"binary":"C:\\Program Files\\Java\\jdk-24\\bin\\java.exe","args":["-Dgoogle.cloud_firestore.debug_log_level=FINE","-Duser.language=en","-jar","C:\\Users\\ADMIN\\.cache\\firebase\\emulators\\cloud-firestore-emulator-v1.22.0.jar","--host","127.0.0.1","--port",8080,"--websocket_port",9150,"--database-edition","standard","--project_id","demo-mindmatch","--rules","C:\\Users\\ADMIN\\Documents\\ChatGPT\\mindmatch-main\\mindmatch-main\\firestore.rules","--single_project_mode",true],"optionalArgs":["port","webchannel_port","host","rules","websocket_port","database-edition","functions_emulator","seed_from_export","project_id","single_project_mode"],"joinArgs":false,"shell":false,"port":8080} {"metadata":{"emulator":{"name":"firestore"},"message":"Starting Firestore Emulator with command {\"binary\":\"C:\\\\Program Files\\\\Java\\\\jdk-24\\\\bin\\\\java.exe\",\"args\":[\"-Dgoogle.cloud_firestore.debug_log_level=FINE\",\"-Duser.language=en\",\"-jar\",\"C:\\\\Users\\\\ADMIN\\\\.cache\\\\firebase\\\\emulators\\\\cloud-firestore-emulator-v1.22.0.jar\",\"--host\",\"127.0.0.1\",\"--port\",8080,\"--websocket_port\",9150,\"--database-edition\",\"standard\",\"--project_id\",\"demo-mindmatch\",\"--rules\",\"C:\\\\Users\\\\ADMIN\\\\Documents\\\\ChatGPT\\\\mindmatch-main\\\\mindmatch-main\\\\firestore.rules\",\"--single_project_mode\",true],\"optionalArgs\":[\"port\",\"webchannel_port\",\"host\",\"rules\",\"websocket_port\",\"database-edition\",\"functions_emulator\",\"seed_from_export\",\"project_id\",\"single_project_mode\"],\"joinArgs\":false,\"shell\":false,\"port\":8080}"}}
+[info] i  firestore: Firestore Emulator logging to firestore-debug.log {"metadata":{"emulator":{"name":"firestore"},"message":"Firestore Emulator logging to firestore-debug.log"}}
+[debug] [2026-12-02T12:06:23.909Z] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::allocateMemory has been called by io.netty.util.internal.PlatformDependent0$2 (file:/C:/Users/ADMIN/.cache/firebase/emulators/cloud-firestore-emulator-v1.22.0.jar)
+WARNING: Please consider reporting this to the maintainers of class io.netty.util.internal.PlatformDependent0$2
+WARNING: sun.misc.Unsafe::allocateMemory will be removed in a future release
+ {"metadata":{"emulator":{"name":"firestore"},"message":"WARNING: A terminally deprecated method in sun.misc.Unsafe has been called\nWARNING: sun.misc.Unsafe::allocateMemory has been called by io.netty.util.internal.PlatformDependent0$2 (file:/C:/Users/ADMIN/.cache/firebase/emulators/cloud-firestore-emulator-v1.22.0.jar)\nWARNING: Please consider reporting this to the maintainers of class io.netty.util.internal.PlatformDependent0$2\nWARNING: sun.misc.Unsafe::allocateMemory will be removed in a future release\r\n"}}
+[debug] [2026-12-02T12:06:26.991Z] Dec 02, 2026 7:06:26 PM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start
+INFO: Started WebSocket server on ws://127.0.0.1:9150
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:06:26 PM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start\r\nINFO: Started WebSocket server on ws://127.0.0.1:9150\r\n"}}
+[debug] [2026-12-02T12:06:27.342Z] 
+API endpoint: http:// {"metadata":{"emulator":{"name":"firestore"},"message":"\nAPI endpoint: http://"}}
+[debug] [2026-12-02T12:06:27.342Z] 127.0.0.1:8080
+Database Edition: STANDARD
+Database Mode: CLOUD_FIRESTORE
+
+ {"metadata":{"emulator":{"name":"firestore"},"message":"127.0.0.1:8080\nDatabase Edition: STANDARD\nDatabase Mode: CLOUD_FIRESTORE\n\n"}}
+[debug] [2026-12-02T12:06:27.343Z] If you are using a library that supports the FIRESTORE_EMULATOR_HOST environment variable, run:
+
+   export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 {"metadata":{"emulator":{"name":"firestore"},"message":"If you are using a library that supports the FIRESTORE_EMULATOR_HOST environment variable, run:\r\n\n   export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080"}}
+[debug] [2026-12-02T12:06:27.343Z] 
+
+If you are running a Firestore in Datastore Mode project, run:
+
+   export DATASTORE_EMULATOR_HOST=127.0.0.1:8080 {"metadata":{"emulator":{"name":"firestore"},"message":"\n\nIf you are running a Firestore in Datastore Mode project, run:\r\n\n   export DATASTORE_EMULATOR_HOST=127.0.0.1:8080"}}
+[debug] [2026-12-02T12:06:27.343Z] 
+
+Note: Support for Datastore Mode is in preview. If you encounter any bugs please file at https://github.com/firebase/firebase-tools/issues.
+Dev App Server is now running.
+
+ {"metadata":{"emulator":{"name":"firestore"},"message":"\n\nNote: Support for Datastore Mode is in preview. If you encounter any bugs please file at https://github.com/firebase/firebase-tools/issues.\r\nDev App Server is now running.\n\r\n"}}
+[info] +  firestore: Firestore Emulator was started in standard edition. {"metadata":{"emulator":{"name":"firestore"},"message":"Firestore Emulator was started in standard edition."}}
+[info] +  firestore: Firestore Emulator UI websocket is running on 9150. {"metadata":{"emulator":{"name":"firestore"},"message":"Firestore Emulator UI websocket is running on 9150."}}
+[info] i  ui: downloading ui-v1.15.0.zip... {"metadata":{"emulator":{"name":"ui"},"message":"downloading ui-v1.15.0.zip..."}}
+[debug] [2026-12-02T12:06:29.140Z] >>> [apiv2][query] GET https://storage.googleapis.com/firebase-preview-drop/emulator/ui-v1.15.0.zip 
+[debug] [2026-12-02T12:06:29.797Z] <<< [apiv2][status] GET https://storage.googleapis.com/firebase-preview-drop/emulator/ui-v1.15.0.zip 200
+[debug] [2026-12-02T12:06:29.797Z] <<< [apiv2][body] GET https://storage.googleapis.com/firebase-preview-drop/emulator/ui-v1.15.0.zip [stream]
+[debug] [2026-12-02T12:06:34.578Z] Data is 3538469
+[debug] [2026-12-02T12:06:34.579Z] [unzip] Entry: client/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.580Z] [unzip] Processing entry: client\
+[debug] [2026-12-02T12:06:34.580Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\
+[debug] [2026-12-02T12:06:34.582Z] [unzip] Entry: client/favicon-16x16.png (compressed_size=293 bytes, uncompressed_size=293 bytes)
+[debug] [2026-12-02T12:06:34.583Z] [unzip] Processing entry: client\favicon-16x16.png
+[debug] [2026-12-02T12:06:34.583Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.584Z] [unzip] Writing file: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\favicon-16x16.png
+[debug] [2026-12-02T12:06:34.587Z] [unzip] Entry: client/safari-pinned-tab.svg (compressed_size=1433 bytes, uncompressed_size=2611 bytes)
+[debug] [2026-12-02T12:06:34.587Z] [unzip] Processing entry: client\safari-pinned-tab.svg
+[debug] [2026-12-02T12:06:34.588Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.589Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\safari-pinned-tab.svg
+[debug] [2026-12-02T12:06:34.602Z] [unzip] Entry: client/favicon.ico (compressed_size=2933 bytes, uncompressed_size=13294 bytes)
+[debug] [2026-12-02T12:06:34.602Z] [unzip] Processing entry: client\favicon.ico
+[debug] [2026-12-02T12:06:34.602Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.603Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\favicon.ico
+[debug] [2026-12-02T12:06:34.607Z] [unzip] Entry: client/index.html (compressed_size=1364 bytes, uncompressed_size=3071 bytes)
+[debug] [2026-12-02T12:06:34.607Z] [unzip] Processing entry: client\index.html
+[debug] [2026-12-02T12:06:34.607Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.608Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\index.html
+[debug] [2026-12-02T12:06:34.613Z] [unzip] Entry: client/android-chrome-192x192.png (compressed_size=2684 bytes, uncompressed_size=2684 bytes)
+[debug] [2026-12-02T12:06:34.613Z] [unzip] Processing entry: client\android-chrome-192x192.png
+[debug] [2026-12-02T12:06:34.613Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.614Z] [unzip] Writing file: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\android-chrome-192x192.png
+[debug] [2026-12-02T12:06:34.617Z] [unzip] Entry: client/apple-touch-icon.png (compressed_size=2123 bytes, uncompressed_size=2152 bytes)
+[debug] [2026-12-02T12:06:34.617Z] [unzip] Processing entry: client\apple-touch-icon.png
+[debug] [2026-12-02T12:06:34.618Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.619Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\apple-touch-icon.png
+[debug] [2026-12-02T12:06:34.622Z] [unzip] Entry: client/android-chrome-512x512.png (compressed_size=5369 bytes, uncompressed_size=5411 bytes)
+[debug] [2026-12-02T12:06:34.622Z] [unzip] Processing entry: client\android-chrome-512x512.png
+[debug] [2026-12-02T12:06:34.622Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.623Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\android-chrome-512x512.png
+[debug] [2026-12-02T12:06:34.627Z] [unzip] Entry: client/manifest.json (compressed_size=245 bytes, uncompressed_size=551 bytes)
+[debug] [2026-12-02T12:06:34.627Z] [unzip] Processing entry: client\manifest.json
+[debug] [2026-12-02T12:06:34.628Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.629Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\manifest.json
+[debug] [2026-12-02T12:06:34.632Z] [unzip] Entry: client/robots.txt (compressed_size=26 bytes, uncompressed_size=26 bytes)
+[debug] [2026-12-02T12:06:34.632Z] [unzip] Processing entry: client\robots.txt
+[debug] [2026-12-02T12:06:34.632Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.633Z] [unzip] Writing file: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\robots.txt
+[debug] [2026-12-02T12:06:34.636Z] [unzip] Entry: client/mstile-150x150.png (compressed_size=2034 bytes, uncompressed_size=2034 bytes)
+[debug] [2026-12-02T12:06:34.636Z] [unzip] Processing entry: client\mstile-150x150.png
+[debug] [2026-12-02T12:06:34.636Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.637Z] [unzip] Writing file: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\mstile-150x150.png
+[debug] [2026-12-02T12:06:34.640Z] [unzip] Entry: client/assets/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.640Z] [unzip] Processing entry: client\assets\
+[debug] [2026-12-02T12:06:34.640Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\
+[debug] [2026-12-02T12:06:34.641Z] [unzip] Entry: client/assets/index-BX-A56oj.js (compressed_size=582089 bytes, uncompressed_size=2092775 bytes)
+[debug] [2026-12-02T12:06:34.641Z] [unzip] Processing entry: client\assets\index-BX-A56oj.js
+[debug] [2026-12-02T12:06:34.642Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets
+[debug] [2026-12-02T12:06:34.642Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\index-BX-A56oj.js
+[debug] [2026-12-02T12:06:34.680Z] [unzip] Entry: client/assets/index-CjB9C900.css (compressed_size=35979 bytes, uncompressed_size=298654 bytes)
+[debug] [2026-12-02T12:06:34.680Z] [unzip] Processing entry: client\assets\index-CjB9C900.css
+[debug] [2026-12-02T12:06:34.681Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets
+[debug] [2026-12-02T12:06:34.681Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\index-CjB9C900.css
+[debug] [2026-12-02T12:06:34.690Z] [unzip] Entry: client/assets/index-BX-A56oj.js.map (compressed_size=2362482 bytes, uncompressed_size=10036679 bytes)
+[debug] [2026-12-02T12:06:34.691Z] [unzip] Processing entry: client\assets\index-BX-A56oj.js.map
+[debug] [2026-12-02T12:06:34.691Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets
+[debug] [2026-12-02T12:06:34.692Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\index-BX-A56oj.js.map
+[debug] [2026-12-02T12:06:34.863Z] [unzip] Entry: client/assets/extensions/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.864Z] [unzip] Processing entry: client\assets\extensions\
+[debug] [2026-12-02T12:06:34.864Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\extensions\
+[debug] [2026-12-02T12:06:34.866Z] [unzip] Entry: client/assets/extensions/default-extension.png (compressed_size=1646 bytes, uncompressed_size=1657 bytes)
+[debug] [2026-12-02T12:06:34.866Z] [unzip] Processing entry: client\assets\extensions\default-extension.png
+[debug] [2026-12-02T12:06:34.866Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\extensions
+[debug] [2026-12-02T12:06:34.867Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\extensions\default-extension.png
+[debug] [2026-12-02T12:06:34.872Z] [unzip] Entry: client/assets/img/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.872Z] [unzip] Processing entry: client\assets\img\
+[debug] [2026-12-02T12:06:34.873Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\img\
+[debug] [2026-12-02T12:06:34.874Z] [unzip] Entry: client/assets/img/database.png (compressed_size=29449 bytes, uncompressed_size=29988 bytes)
+[debug] [2026-12-02T12:06:34.875Z] [unzip] Processing entry: client\assets\img\database.png
+[debug] [2026-12-02T12:06:34.875Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\img
+[debug] [2026-12-02T12:06:34.876Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\img\database.png
+[debug] [2026-12-02T12:06:34.881Z] [unzip] Entry: client/assets/provider-icons/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.881Z] [unzip] Processing entry: client\assets\provider-icons\
+[debug] [2026-12-02T12:06:34.881Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\
+[debug] [2026-12-02T12:06:34.883Z] [unzip] Entry: client/assets/provider-icons/auth_service_saml.svg (compressed_size=575 bytes, uncompressed_size=1226 bytes)
+[debug] [2026-12-02T12:06:34.883Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_saml.svg
+[debug] [2026-12-02T12:06:34.883Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.884Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_saml.svg
+[debug] [2026-12-02T12:06:34.888Z] [unzip] Entry: client/assets/provider-icons/auth_service_phone.svg (compressed_size=261 bytes, uncompressed_size=414 bytes)
+[debug] [2026-12-02T12:06:34.888Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_phone.svg
+[debug] [2026-12-02T12:06:34.888Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.889Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_phone.svg
+[debug] [2026-12-02T12:06:34.893Z] [unzip] Entry: client/assets/provider-icons/auth_service_facebook.svg (compressed_size=289 bytes, uncompressed_size=457 bytes)
+[debug] [2026-12-02T12:06:34.894Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_facebook.svg
+[debug] [2026-12-02T12:06:34.894Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.895Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_facebook.svg
+[debug] [2026-12-02T12:06:34.900Z] [unzip] Entry: client/assets/provider-icons/auth_service_game_center.svg (compressed_size=991 bytes, uncompressed_size=3921 bytes)
+[debug] [2026-12-02T12:06:34.900Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_game_center.svg
+[debug] [2026-12-02T12:06:34.900Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.902Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_game_center.svg
+[debug] [2026-12-02T12:06:34.905Z] [unzip] Entry: client/assets/provider-icons/auth_service_apple.svg (compressed_size=230 bytes, uncompressed_size=334 bytes)
+[debug] [2026-12-02T12:06:34.906Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_apple.svg
+[debug] [2026-12-02T12:06:34.906Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.907Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_apple.svg
+[debug] [2026-12-02T12:06:34.911Z] [unzip] Entry: client/assets/provider-icons/auth_service_github.svg (compressed_size=466 bytes, uncompressed_size=838 bytes)
+[debug] [2026-12-02T12:06:34.912Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_github.svg
+[debug] [2026-12-02T12:06:34.912Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.914Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_github.svg
+[debug] [2026-12-02T12:06:34.917Z] [unzip] Entry: client/assets/provider-icons/auth_service_mslive.svg (compressed_size=203 bytes, uncompressed_size=378 bytes)
+[debug] [2026-12-02T12:06:34.917Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_mslive.svg
+[debug] [2026-12-02T12:06:34.918Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.919Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_mslive.svg
+[debug] [2026-12-02T12:06:34.922Z] [unzip] Entry: client/assets/provider-icons/auth_service_yahoo.svg (compressed_size=577 bytes, uncompressed_size=1182 bytes)
+[debug] [2026-12-02T12:06:34.923Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_yahoo.svg
+[debug] [2026-12-02T12:06:34.923Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.924Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_yahoo.svg
+[debug] [2026-12-02T12:06:34.928Z] [unzip] Entry: client/assets/provider-icons/auth_service_twitter.svg (compressed_size=444 bytes, uncompressed_size=751 bytes)
+[debug] [2026-12-02T12:06:34.928Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_twitter.svg
+[debug] [2026-12-02T12:06:34.928Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.929Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_twitter.svg
+[debug] [2026-12-02T12:06:34.932Z] [unzip] Entry: client/assets/provider-icons/auth_service_play_games.svg (compressed_size=565 bytes, uncompressed_size=1173 bytes)
+[debug] [2026-12-02T12:06:34.932Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_play_games.svg
+[debug] [2026-12-02T12:06:34.932Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.933Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_play_games.svg
+[debug] [2026-12-02T12:06:34.936Z] [unzip] Entry: client/assets/provider-icons/auth_service_email.svg (compressed_size=228 bytes, uncompressed_size=326 bytes)
+[debug] [2026-12-02T12:06:34.936Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_email.svg
+[debug] [2026-12-02T12:06:34.937Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.937Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_email.svg
+[debug] [2026-12-02T12:06:34.941Z] [unzip] Entry: client/assets/provider-icons/auth_service_google.svg (compressed_size=409 bytes, uncompressed_size=720 bytes)
+[debug] [2026-12-02T12:06:34.941Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_google.svg
+[debug] [2026-12-02T12:06:34.941Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.943Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_google.svg
+[debug] [2026-12-02T12:06:34.947Z] [unzip] Entry: client/assets/provider-icons/auth_service_oidc.svg (compressed_size=414 bytes, uncompressed_size=858 bytes)
+[debug] [2026-12-02T12:06:34.947Z] [unzip] Processing entry: client\assets\provider-icons\auth_service_oidc.svg
+[debug] [2026-12-02T12:06:34.947Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons
+[debug] [2026-12-02T12:06:34.948Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\assets\provider-icons\auth_service_oidc.svg
+[debug] [2026-12-02T12:06:34.951Z] [unzip] Entry: client/browserconfig.xml (compressed_size=491 bytes, uncompressed_size=822 bytes)
+[debug] [2026-12-02T12:06:34.952Z] [unzip] Processing entry: client\browserconfig.xml
+[debug] [2026-12-02T12:06:34.952Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.953Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\browserconfig.xml
+[debug] [2026-12-02T12:06:34.955Z] [unzip] Entry: client/favicon-32x32.png (compressed_size=475 bytes, uncompressed_size=475 bytes)
+[debug] [2026-12-02T12:06:34.956Z] [unzip] Processing entry: client\favicon-32x32.png
+[debug] [2026-12-02T12:06:34.956Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client
+[debug] [2026-12-02T12:06:34.957Z] [unzip] Writing file: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\client\favicon-32x32.png
+[debug] [2026-12-02T12:06:34.960Z] [unzip] Entry: server/ (compressed_size=0 bytes, uncompressed_size=0 bytes)
+[debug] [2026-12-02T12:06:34.961Z] [unzip] Processing entry: server\
+[debug] [2026-12-02T12:06:34.961Z] [unzip] mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\server\
+[debug] [2026-12-02T12:06:34.962Z] [unzip] Entry: server/server.mjs.map (compressed_size=217845 bytes, uncompressed_size=944978 bytes)
+[debug] [2026-12-02T12:06:34.963Z] [unzip] Processing entry: server\server.mjs.map
+[debug] [2026-12-02T12:06:34.963Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\server
+[debug] [2026-12-02T12:06:34.964Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\server\server.mjs.map
+[debug] [2026-12-02T12:06:34.981Z] [unzip] Entry: server/server.mjs (compressed_size=276407 bytes, uncompressed_size=933701 bytes)
+[debug] [2026-12-02T12:06:34.982Z] [unzip] Processing entry: server\server.mjs
+[debug] [2026-12-02T12:06:34.982Z] [unzip] else mkdir: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\server
+[debug] [2026-12-02T12:06:34.983Z] [unzip] deflating: C:\Users\ADMIN\.cache\firebase\emulators\ui-v1.15.0\server\server.mjs
+[debug] [2026-12-02T12:06:35.031Z] Could not find VSCode notification endpoint: TypeError: fetch failed. If you are not running the Firebase SQL Connect VSCode extension, this is expected and not an issue.
+[info] 
+┌─────────────────────────────────────────────────────────────┐
+│ ✔  All emulators ready! It is now safe to connect your app. │
+│ i  View Emulator UI at http://127.0.0.1:4000/               │
+└─────────────────────────────────────────────────────────────┘
+
+┌────────────────┬────────────────┬─────────────────────────────────┐
+│ Emulator       │ Host:Port      │ View in Emulator UI             │
+├────────────────┼────────────────┼─────────────────────────────────┤
+│ Authentication │ 127.0.0.1:9099 │ http://127.0.0.1:4000/auth      │
+├────────────────┼────────────────┼─────────────────────────────────┤
+│ Firestore      │ 127.0.0.1:8080 │ http://127.0.0.1:4000/firestore │
+└────────────────┴────────────────┴─────────────────────────────────┘
+  Emulator Hub host: 127.0.0.1 port: 4400
+  Other reserved ports: 4500, 9150
+
+Issues? Report them at https://github.com/firebase/firebase-tools/issues and attach the *-debug.log files.
+ 
+[debug] [2026-12-02T12:12:29.333Z] Dec 02, 2026 7:12:29 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:12:29 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:12:31.266Z] Dec 02, 2026 7:12:31 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'get' @ L29
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'get' @ L29
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkLookup(DefaultEmulatorRulesAuthorizer.java:157)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.snapshotRead(FirestoreEmulatorHelper.java:318)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.lambda$read$0(FirestoreEmulatorHelper.java:265)
+	at com.google.cloud.datastore.emulator.impl.transactions.EmulatorTransactionManager$ReadOnlyTransaction.fold(EmulatorTransactionManager.java:492)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.read(FirestoreEmulatorHelper.java:264)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.batchGetDocuments(CloudFirestoreV1.java:495)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.batchGetDocuments(CloudFirestoreV1Router.java:164)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$batchGetDocuments$0(FirestoreV1GrpcAdapter.java:150)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.streaming(FirestoreV1GrpcAdapter.java:82)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.batchGetDocuments(FirestoreV1GrpcAdapter.java:150)
+	at com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1396)
+	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)
+	at java.base/java.lang.Thread.run(Thread.java:1447)
+
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:12:31 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError\r\nWARNING: Operation failed: \nfalse for 'get' @ L29\r\ncom.google.cloud.datastore.core.exception.DatastoreException: \nfalse for 'get' @ L29\r\n\tat com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkLookup(DefaultEmulatorRulesAuthorizer.java:157)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.snapshotRead(FirestoreEmulatorHelper.java:318)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.lambda$read$0(FirestoreEmulatorHelper.java:265)\r\n\tat com.google.cloud.datastore.emulator.impl.transactions.EmulatorTransactionManager$ReadOnlyTransaction.fold(EmulatorTransactionManager.java:492)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.read(FirestoreEmulatorHelper.java:264)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.batchGetDocuments(CloudFirestoreV1.java:495)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.batchGetDocuments(CloudFirestoreV1Router.java:164)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$batchGetDocuments$0(FirestoreV1GrpcAdapter.java:150)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.streaming(FirestoreV1GrpcAdapter.java:82)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.batchGetDocuments(FirestoreV1GrpcAdapter.java:150)\r\n\tat com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1396)\r\n\tat io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)\r\n\tat io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)\r\n\tat io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)\r\n\tat io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)\r\n\tat java.base/java.lang.Thread.run(Thread.java:1447)\r\n\r\n"}}
+[info] i  To verify the email address tutor-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=3-PezizSZT7GZYOkua0ujG7Zo7MQk7UitV070_rjPcihk2MmT9cMg4&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address tutor-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=3-PezizSZT7GZYOkua0ujG7Zo7MQk7UitV070_rjPcihk2MmT9cMg4&apiKey=fake-api-key"}}
+[debug] [2026-12-02T12:12:32.366Z] Dec 02, 2026 7:12:32 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:113)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:407)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:348)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.commit(CloudFirestoreV1.java:541)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.commit(CloudFirestoreV1Router.java:177)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$commit$0(FirestoreV1GrpcAdapter.java:162)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.unary(FirestoreV1GrpcAdapter.java:72)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.commit(FirestoreV1GrpcAdapter.java:162)
+	at com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1404)
+	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)
+	at java.base/java.lang.Thread.run(Thread.java:1447)
+
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:12:32 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError\r\nWARNING: Operation failed: \nevaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83\r\ncom.google.cloud.datastore.core.exception.DatastoreException: \nevaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83\r\n\tat com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:113)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:407)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:348)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.commit(CloudFirestoreV1.java:541)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.commit(CloudFirestoreV1Router.java:177)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$commit$0(FirestoreV1GrpcAdapter.java:162)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.unary(FirestoreV1GrpcAdapter.java:72)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.commit(FirestoreV1GrpcAdapter.java:162)\r\n\tat com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1404)\r\n\tat io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)\r\n\tat io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)\r\n\tat io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)\r\n\tat io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)\r\n\tat java.base/java.lang.Thread.run(Thread.java:1447)\r\n\r\n"}}
+[info] i  To verify the email address learner-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=tKFtm4iVSOr7MoAGcpaKBRjfmfls3eUXNj_mziy6B_IOAlI7k7b-eu&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address learner-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=tKFtm4iVSOr7MoAGcpaKBRjfmfls3eUXNj_mziy6B_IOAlI7k7b-eu&apiKey=fake-api-key"}}
+[info] i  To verify the email address admin-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=2_MI6mCc2BswFTK9iXDmgvrVTZ02pQYZ1LALzjZTjmEXAixPT3nHLX&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address admin-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=2_MI6mCc2BswFTK9iXDmgvrVTZ02pQYZ1LALzjZTjmEXAixPT3nHLX&apiKey=fake-api-key"}}
+[debug] [2026-12-02T12:12:32.966Z] Dec 02, 2026 7:12:32 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:113)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:407)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:348)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.commit(CloudFirestoreV1.java:541)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.commit(CloudFirestoreV1Router.java:177)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$commit$0(FirestoreV1GrpcAdapter.java:162)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.unary(FirestoreV1GrpcAdapter.java:72)
+	at com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.commit(FirestoreV1GrpcAdapter.java:162)
+	at com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1404)
+	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)
+	at io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)
+	at io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)
+	at java.base/java.lang.Thread.run(Thread.java:1447)
+
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:12:32 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError\r\nWARNING: Operation failed: \nevaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83\r\ncom.google.cloud.datastore.core.exception.DatastoreException: \nevaluation error at L83:24 for 'update' @ L83, false for 'update' @ L83\r\n\tat com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:152)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:349)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:326)\r\n\tat com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:113)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:407)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:348)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.commit(CloudFirestoreV1.java:541)\r\n\tat com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1Router.commit(CloudFirestoreV1Router.java:177)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.lambda$commit$0(FirestoreV1GrpcAdapter.java:162)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter.unary(FirestoreV1GrpcAdapter.java:72)\r\n\tat com.google.cloud.datastore.emulator.firestore.v1.FirestoreV1GrpcAdapter$1.commit(FirestoreV1GrpcAdapter.java:162)\r\n\tat com.google.firestore.v1.FirestoreGrpc$MethodHandlers.invoke(FirestoreGrpc.java:1404)\r\n\tat io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.PartialForwardingServerCallListener.onHalfClose(PartialForwardingServerCallListener.java:35)\r\n\tat io.grpc.ForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:23)\r\n\tat io.grpc.ForwardingServerCallListener$SimpleForwardingServerCallListener.onHalfClose(ForwardingServerCallListener.java:40)\r\n\tat io.grpc.Contexts$ContextualizedServerCallListener.onHalfClose(Contexts.java:86)\r\n\tat io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)\r\n\tat io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:879)\r\n\tat io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)\r\n\tat io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1095)\r\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:619)\r\n\tat java.base/java.lang.Thread.run(Thread.java:1447)\r\n\r\n"}}
+[info] i  To reset the password for tutor-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=resetPassword&lang=en&oobCode=WHhXJtNpaZdfy6pEM3cPgGPyJsrbYgm_oXv5i_XGyIqiA7yN8fmhs4&apiKey=fake-api-key&newPassword=NEW_PASSWORD_HERE {"metadata":{"emulator":{"name":"auth"},"message":"To reset the password for tutor-1796213548069@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=resetPassword&lang=en&oobCode=WHhXJtNpaZdfy6pEM3cPgGPyJsrbYgm_oXv5i_XGyIqiA7yN8fmhs4&apiKey=fake-api-key&newPassword=NEW_PASSWORD_HERE"}}
+[info] i  To verify the email address gia-su-ui-1796213651365@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=m4I-Lv3NA0MI8fQwvphnyHi80IhDw9enxGu-9c2uaN6pZWKvh5ybR_&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address gia-su-ui-1796213651365@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=m4I-Lv3NA0MI8fQwvphnyHi80IhDw9enxGu-9c2uaN6pZWKvh5ybR_&apiKey=fake-api-key"}}
+[info] i  To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=2em2Dpvtqlw1nRNtXhH434Uff4RMSezcSE8grMu5vZH416rJR8j4Rp&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=2em2Dpvtqlw1nRNtXhH434Uff4RMSezcSE8grMu5vZH416rJR8j4Rp&apiKey=fake-api-key"}}
+[info] i  To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=rDyAOIF31uIlEG-es4oySO2UfAffJDyeFFkRQK8wCeqd6MQDnA7u7_&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=rDyAOIF31uIlEG-es4oySO2UfAffJDyeFFkRQK8wCeqd6MQDnA7u7_&apiKey=fake-api-key"}}
+[info] i  To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=K9m4x6T_vhxbzFQ_YhNFE7dmYoukmS6QIu-BlT3xjZAgLtaEdM567T&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=K9m4x6T_vhxbzFQ_YhNFE7dmYoukmS6QIu-BlT3xjZAgLtaEdM567T&apiKey=fake-api-key"}}
+[info] i  To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=8XnCkVnr2b1IGkEyWMeZXRbGJwJClhpLldnbMZItKqDojjITKr3jOl&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=8XnCkVnr2b1IGkEyWMeZXRbGJwJClhpLldnbMZItKqDojjITKr3jOl&apiKey=fake-api-key"}}
+[info] i  To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=REQFvWoPGXFy053myf8KJWQUPBvMhcW4mImPQzMLIaJ8vvKrajXlz0&apiKey=fake-api-key {"metadata":{"emulator":{"name":"auth"},"message":"To verify the email address dinhnguyen172006@gmail.com, follow this link: http://127.0.0.1:9099/emulator/action?mode=verifyEmail&lang=en&oobCode=REQFvWoPGXFy053myf8KJWQUPBvMhcW4mImPQzMLIaJ8vvKrajXlz0&apiKey=fake-api-key"}}
+[debug] [2026-12-02T12:38:51.096Z] Dec 02, 2026 7:38:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:38:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:38:51.324Z] Dec 02, 2026 7:38:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:38:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:39:51.354Z] Dec 02, 2026 7:39:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:39:51 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:39:56.741Z] Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:39:56.750Z] Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:39:56.859Z] Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:39:56 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:39:57.019Z] Dec 02, 2026 7:39:57 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:39:57 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:40:00.378Z] Dec 02, 2026 7:40:00 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:40:00 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:40:08.343Z] Dec 02, 2026 7:40:08 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:40:08 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:40:08.363Z] Dec 02, 2026 7:40:08 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:40:08 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:40:13.257Z] Dec 02, 2026 7:40:13 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:40:13 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:40:43.274Z] Dec 02, 2026 7:40:43 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:40:43 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:41:28.700Z] Dec 02, 2026 7:41:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:41:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:42:28.726Z] Dec 02, 2026 7:42:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:42:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:43:28.764Z] Dec 02, 2026 7:43:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:43:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:44:28.782Z] Dec 02, 2026 7:44:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:44:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:45:28.819Z] Dec 02, 2026 7:45:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:45:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:46:28.844Z] Dec 02, 2026 7:46:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:46:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:47:28.864Z] Dec 02, 2026 7:47:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:47:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}
+[debug] [2026-12-02T12:48:28.884Z] Dec 02, 2026 7:48:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+ {"metadata":{"emulator":{"name":"firestore"},"message":"Dec 02, 2026 7:48:28 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead\r\nINFO: Detected non-HTTP/2 connection.\r\n"}}

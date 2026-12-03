@@ -10,6 +10,64 @@
 
 ---
 
+## Tài khoản và duyệt hồ sơ gia sư
+
+- Đăng ký bằng email và mật khẩu, mở liên kết xác thực rồi hoàn tất hồ sơ với vai trò **Gia sư** hoặc **Học viên**.
+- Gia sư mở **Hồ sơ**, chọn **Lưu và gửi duyệt** và xem kết quả tại cùng trang. Hồ sơ bị từ chối hiển thị lý do và có thể chỉnh sửa để gửi lại. Admin xem bản hồ sơ tại thời điểm gia sư gửi.
+- Admin đăng nhập bằng email đã xác thực rồi mở **Duyệt gia sư** tại `/admin/tutors`. Chỉ tài khoản có quyền Admin mới được đọc danh sách và lưu kết quả duyệt.
+
+### Dùng dự án Firebase của bạn
+
+1. Sao chép `.env.example` thành `.env` rồi điền thông tin của ứng dụng web từ Firebase Console.
+2. Bật phương thức **Email/Password** trong Authentication và tạo cơ sở dữ liệu Cloud Firestore. Với dự án Firebase mới, chạy lệnh sau để triển khai quy tắc. Với dự án đã có quy tắc, gộp các quyền cho `users` và `tutorApplications` vào quy tắc đang dùng trước khi triển khai.
+
+   ```powershell
+   npx --yes firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID
+   ```
+
+3. Cài gói và chạy ứng dụng.
+
+   ```powershell
+   npm ci
+   npm run dev
+   ```
+
+### Chạy thử cục bộ bằng Firebase Emulator Suite
+
+Chạy các lệnh sau trong terminal thứ nhất. Firestore Emulator cần Java.
+
+```powershell
+npm ci
+npx --yes firebase-tools emulators:start --only auth,firestore --project demo-mindmatch
+```
+
+Trong terminal thứ hai, chạy ứng dụng với chế độ Emulator.
+
+```powershell
+$env:VITE_USE_FIREBASE_EMULATORS = "true"
+npm run dev
+```
+
+Mở địa chỉ Vite in ra, đăng ký tài khoản thử và mở liên kết xác thực do Authentication Emulator in trong terminal thứ nhất. Kiểm thử với hai tài khoản riêng cho gia sư và Admin.
+
+### Cấp quyền Admin
+
+Lấy UID của tài khoản từ Firebase Authentication. Dùng Firebase Admin SDK trong môi trường có quyền quản trị dự án và đặt custom claim `admin: true`. Khi dùng Emulator, đặt `$env:FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099"` và dùng project ID `demo-mindmatch` trong mã sau.
+
+```js
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+
+initializeApp({ projectId: 'YOUR_PROJECT_ID' });
+const adminAuth = getAuth();
+const user = await adminAuth.getUser('USER_UID');
+await adminAuth.setCustomUserClaims(user.uid, { ...user.customClaims, admin: true });
+```
+
+Sau khi được cấp quyền, Admin đăng xuất rồi đăng nhập lại để nhận quyền mới. [Tài liệu Firebase về custom claims](https://firebase.google.com/docs/auth/admin/custom-claims)
+
+---
+
  Cấu trúc thư mục.  
  --> phần này giữ lại ghi chú cho mn hiểu nhiệm vụ các file chứ hôm sau xoá chú thích sau ha
 
@@ -41,6 +99,7 @@ mindmatch/
     │
     └── pages/               # Chứa các màn hình/trang chính tương ứng với từng route/đường dẫn
         ├── Availability.jsx      # Thiết lập và quản lý lịch rảnh / thời gian biểu kết nối
+        ├── AdminTutorReview.jsx  # Xem và xử lý hồ sơ gia sư đã gửi duyệt
         ├── Dashboard.jsx         # Bảng điều khiển tổng quan khi người dùng đăng nhập thành công
         ├── EmailVerification.jsx # Màn hình thông báo / xác thực địa chỉ email tài khoản
         ├── Help.jsx              # Trang hỗ trợ, hướng dẫn sử dụng và giải đáp thắc mắc (FAQ)

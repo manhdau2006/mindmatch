@@ -26,3 +26,9 @@ dist-ssr
 # Environment
 .env
 .env.production
+
+# Firebase Emulator Suite
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
