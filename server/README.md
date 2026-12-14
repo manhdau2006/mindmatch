@@ -108,6 +108,22 @@ Kết nối: `io('http://localhost:5000', { auth: { userId: 1 } })`. Server tự
 | Nhận về | `typing` | `{ conversationId, userId, isTyping }` |
 | Nhận về | `presence` | `{ userId, isOnline, lastActiveAt }` |
 | Nhận về | `conversation_created`, `conversation_closed` | Hội thoại mới / bị đóng |
+| Nhận về | `match_created` | `{ matchId, conversationId, matchScore, studentId, tutorId }` khi 2 bên Match thành công |
+
+## 9. API Tìm kiếm & Ghép đôi (Module Anh Thái)
+
+| Method | Đường dẫn | Làm gì |
+|---|---|---|
+| GET | `/api/matching/me` | Lấy thông tin user hiện tại & danh sách user thử nghiệm |
+| GET / PUT | `/api/matching/preferences` | Đọc / cập nhật nguyện vọng Mentee và trọng số tính điểm |
+| GET | `/api/matching/discover` | Gợi ý & lọc ứng viên (`?q=&subjects=&mode=&maxRate=&minExperience=&minRating=&minScore=&sort=`) |
+| POST | `/api/matching/interactions` | Gửi `like` / `pass` / `superlike` (+ `introMessage`). Tự tạo Match & phòng Chat khi thích nhau |
+| DELETE | `/api/matching/interactions/:targetUserId` | Hoàn tác lượt Like/Pass khi chưa Match |
+| GET | `/api/matching/likes` | Danh sách lượt thích đến (`incoming`) và đã gửi (`outgoing`) |
+| GET / DELETE | `/api/matching/matches(/:matchId)` | Danh sách cặp đã Match / hủy kết nối |
+| GET / PATCH | `/api/matching/my-mentees(/:matchId)` | Quản lý danh sách Mentee của Gia sư (trạng thái, ghi chú, tiến độ) |
+| POST / PATCH / DELETE | `/api/matching/my-mentees/:matchId/goals(/:goalId)` | Quản lý checklist mục tiêu học tập của Mentee |
+| GET | `/api/matching/stats` | Dữ liệu thống kê tổng hợp cho `Dashboard.jsx` |
 
 ## Lỗi hay gặp
 

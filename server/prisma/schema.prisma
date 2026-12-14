@@ -24,6 +24,31 @@ enum MessageType {
   system
 }
 
+enum TeachingMode {
+  online
+  offline
+  hybrid
+}
+
+enum PreferredMode {
+  online
+  offline
+  hybrid
+  any
+}
+
+enum InteractionAction {
+  like
+  pass
+  superlike
+}
+
+enum MentoringStatus {
+  active
+  paused
+  completed
+}
+
 // Bảng users tối giản để chat chạy được — phần Xác thực (Nguyên) bổ sung thêm cột.
 model User {
   id           Int       @id @default(autoincrement())
@@ -35,11 +60,120 @@ model User {
   lastActiveAt DateTime?
   createdAt    DateTime  @default(now())
 
+  tutorProfile         TutorProfile?
+  menteePreference     MenteePreference?
+  sentInteractions     MatchInteraction[] @relation("SentInteractions")
+  receivedInteractions MatchInteraction[] @relation("ReceivedInteractions")
+  studentMatches       Match[]            @relation("StudentMatches")
+  tutorMatches         Match[]            @relation("TutorMatches")
+
   studentConversations Conversation[] @relation("StudentConversations")
   tutorConversations   Conversation[] @relation("TutorConversations")
   messages             Message[]
 
   @@map("users")
+}
+
+model TutorProfile {
+  id              Int          @id @default(autoincrement())
+  userId          Int          @unique
+  headline        String       @default("")
+  bio             String       @default("")
+  subjects        String[]     @default([])
+  levels          String[]     @default([])
+  teachingMode    TeachingMode @default(online)
+  location        String?
+  hourlyRate      Int          @default(150000)
+  experienceYears Int          @default(1)
+  languages       String[]     @default(["Tiếng Việt"])
+  availableSlots  String[]     @default([])
+  rating          Float        @default(5.0)
+  reviewCount     Int          @default(0)
+  isVerified      Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("tutor_profiles")
+}
+
+model MenteePreference {
+  id                 Int           @id @default(autoincrement())
+  userId             Int           @unique
+  subjects           String[]      @default([])
+  level              String        @default("beginner")
+  learningGoals      String[]      @default([])
+  goalDescription    String        @default("")
+  preferredMode      PreferredMode @default(any)
+  location           String?
+  maxBudget          Int?
+  minExperienceYears Int           @default(0)
+  languages          String[]      @default(["Tiếng Việt"])
+  preferredSlots     String[]      @default([])
+  sessionsPerWeek    Int           @default(2)
+  weights            Json          @default("{\"subject\":35,\"budget\":20,\"schedule\":20,\"mode\":15,\"experience\":10}")
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("mentee_preferences")
+}
+
+model MatchInteraction {
+  id           Int               @id @default(autoincrement())
+  fromUserId   Int
+  toUserId     Int
+  action       InteractionAction
+  introMessage String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  fromUser User @relation("SentInteractions", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("ReceivedInteractions", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, action])
+  @@map("match_interactions")
+}
+
+model Match {
+  id          Int             @id @default(autoincrement())
+  studentId   Int
+  tutorId     Int
+  active      Boolean         @default(true)
+  source      String          @default("matcher")
+  status      MentoringStatus @default(active)
+  matchScore  Int             @default(0)
+  mentorNotes String          @default("")
+  progress    Int             @default(0)
+  matchedAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  student User         @relation("StudentMatches", fields: [studentId], references: [id], onDelete: Cascade)
+  tutor   User         @relation("TutorMatches", fields: [tutorId], references: [id], onDelete: Cascade)
+  goals   MenteeGoal[]
+
+  @@unique([studentId, tutorId])
+  @@index([tutorId, active])
+  @@index([studentId, active])
+  @@map("matches")
+}
+
+model MenteeGoal {
+  id         Int       @id @default(autoincrement())
+  matchId    Int
+  title      String
+  completed  Boolean   @default(false)
+  targetDate DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+  @@map("mentee_goals")
 }
 
 model Conversation {

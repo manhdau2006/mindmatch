@@ -12,7 +12,7 @@ import {
   setDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 
 const AuthContext = createContext(null);
 
@@ -23,6 +23,10 @@ export const AuthProvider = ({ children }) => {
 
   // Lắng nghe thay đổi trạng thái xác thực từ Firebase Auth
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
 

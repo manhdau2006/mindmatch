@@ -13,12 +13,18 @@ const firebaseConfig = {
   databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
 };
 
-// Khởi tạo Firebase App (tránh khởi tạo lại nhiều lần nếu đã tồn tại instance)
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+
+// Khởi tạo Firebase App chỉ khi đã cấu hình biến môi trường (tránh crash trắng trang ở chế độ dev)
+const app = isFirebaseConfigured
+  ? getApps().length === 0
+    ? initializeApp(firebaseConfig)
+    : getApp()
+  : null;
 
 // Khởi tạo và export các dịch vụ Firebase
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const rtdb = getDatabase(app);
+export const auth = app ? getAuth(app) : null;
+export const db = app ? getFirestore(app) : null;
+export const rtdb = app && firebaseConfig.databaseURL ? getDatabase(app) : null;
 
 export default app;

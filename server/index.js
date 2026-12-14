@@ -7,6 +7,7 @@ import cors from 'cors';
 import { socketAuth, AUTH_MODE } from './src/auth.js';
 import { joinRooms, registerChatHandlers } from './src/chat.js';
 import { conversationRoutes } from './src/routes/conversations.js';
+import { matchingRoutes } from './src/routes/matching.js';
 
 const PORT = process.env.PORT || 5000;
 const CORS_ORIGINS = process.env.CORS_ORIGINS
@@ -26,6 +27,7 @@ registerChatHandlers(io);
 
 app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
 app.use('/api/conversations', conversationRoutes(io));
+app.use('/api/matching', matchingRoutes(io));
 
 app.use((err, req, res, next) => {
   console.error(err);
