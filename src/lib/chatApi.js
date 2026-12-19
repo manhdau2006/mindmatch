@@ -2,7 +2,17 @@
 export const API_URL =
   import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`;
 
+// Resolve credentials on every REST call and Socket.IO handshake, including reconnects.
+export async function credentials(auth) {
+  return auth?.getToken ? { token: await auth.getToken() } : auth;
+}
+
+export function socketAuth(auth) {
+  return (done) => credentials(auth).then(done, () => done({}));
+}
+
 export async function apiFetch(path, { auth, ...options } = {}) {
+  auth = await credentials(auth);
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (auth?.token) headers.Authorization = `Bearer ${auth.token}`;
   if (auth?.userId) headers['x-user-id'] = String(auth.userId);

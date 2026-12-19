@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { API_URL, apiFetch } from '../../lib/chatApi';
+import { API_URL, apiFetch, socketAuth } from '../../lib/chatApi';
 
 const SEND_TIMEOUT_MS = 10000;
 const TYPING_IDLE_MS = 2000;
@@ -16,8 +16,7 @@ const withLastMessage = (conversation, message) => ({
   updatedAt: message.createdAt,
 });
 
-// auth: { userId } khi dev, hoặc { token } khi đã có đăng nhập
-export default function useChat(auth) {
+export default function useChat(auth, myId) {
   const [conversations, setConversations] = useState([]);
   const [messagesByConv, setMessagesByConv] = useState({});
   const [selectedId, setSelectedId] = useState(null);
@@ -30,9 +29,6 @@ export default function useChat(auth) {
   const selectedIdRef = useRef(null);
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
-  const authRef = useRef(auth);
-  authRef.current = auth;
-  const authKey = auth.token || auth.userId;
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -44,26 +40,26 @@ export default function useChat(auth) {
 
   const loadConversations = useCallback(async () => {
     try {
-      setConversations(sortByUpdated(await apiFetch('/api/conversations', { auth: authRef.current })));
+      setConversations(sortByUpdated(await apiFetch('/api/conversations', { auth })));
       setError(null);
     } catch (err) {
       setError(`Không tải được danh sách chat: ${err.message}`);
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [auth]);
 
   const loadMessages = useCallback(async (conversationId) => {
     try {
       const list = await apiFetch(`/api/conversations/${conversationId}/messages`, {
-        auth: authRef.current,
+        auth,
       });
       // Giữ lại tin đang gửi / gửi lỗi (chưa có trên server)
       updateMessages(conversationId, (prev) => [...list, ...prev.filter((m) => m.status)]);
     } catch (err) {
       setError(`Không tải được tin nhắn: ${err.message}`);
     }
-  }, [updateMessages]);
+  }, [auth, updateMessages]);
 
   const markRead = useCallback((conversationId) => {
     setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
@@ -71,10 +67,10 @@ export default function useChat(auth) {
   }, []);
 
   useEffect(() => {
-    if (!authKey) return undefined;
+    if (!myId) return undefined;
 
     setLoadingList(true);
-    const socket = io(API_URL, { auth: authRef.current });
+    const socket = io(API_URL, { auth: socketAuth(auth) });
     socketRef.current = socket;
 
     // Chạy cả khi kết nối lại -> tải lại để không sót tin lúc mất mạng
@@ -99,7 +95,7 @@ export default function useChat(auth) {
     socket.on('receive_message', (message) => {
       const cid = message.conversationId;
       const isOpen = selectedIdRef.current === cid;
-      const fromMe = message.senderId === authRef.current.userId;
+      const fromMe = message.senderId === myId;
 
       setMessagesByConv((prev) => {
         if (!prev[cid] || prev[cid].some((m) => m.id === message.id)) return prev;
@@ -165,7 +161,7 @@ export default function useChat(auth) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [authKey, loadConversations, loadMessages]);
+  }, [auth, myId, loadConversations, loadMessages]);
 
   // Quay lại tab / mở lại app -> đánh dấu đã đọc
   useEffect(() => {
@@ -235,7 +231,7 @@ export default function useChat(auth) {
       {
         id: clientId,
         conversationId,
-        senderId: authRef.current.userId,
+        senderId: myId,
         content: text,
         messageType: 'text',
         isRead: false,
@@ -245,7 +241,7 @@ export default function useChat(auth) {
     ]);
     setTyping(false);
     emitSend(conversationId, text, clientId);
-  }, [emitSend, setTyping, updateMessages]);
+  }, [emitSend, myId, setTyping, updateMessages]);
 
   const retryMessage = useCallback((message) => {
     updateMessages(message.conversationId, (list) =>

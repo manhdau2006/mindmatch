@@ -17,6 +17,7 @@ import { conversationViews, conversationView, conversationRoom, userRoom } from 
 export function conversationRoutes(io) {
   const router = Router();
   router.use(requireAuth);
+  router.get('/me', (req, res) => res.json({ id: req.userId }));
 
   async function loadConversation(req, res, next) {
     const conversation = await getConversation(req.params.id);

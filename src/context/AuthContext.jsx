@@ -25,18 +25,21 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      setUserProfile(null);
 
       if (user) {
         try {
           const userDocRef = doc(db, 'users', user.uid);
           const userDocSnap = await getDoc(userDocRef);
 
+          if (auth.currentUser !== user) return;
           if (userDocSnap.exists()) {
             setUserProfile(userDocSnap.data());
           } else {
             setUserProfile(null);
           }
         } catch (error) {
+          if (auth.currentUser !== user) return;
           console.error('Lỗi khi tải hồ sơ người dùng từ Firestore:', error);
           setUserProfile(null);
         }
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }) => {
 
     // Lưu bản ghi vào collection 'users' trên Firestore
     await setDoc(doc(db, 'users', user.uid), profileData);
-    setUserProfile(profileData);
+    if (auth.currentUser === user) setUserProfile(profileData);
 
     return userCredential;
   };
