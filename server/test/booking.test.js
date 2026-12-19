@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { io } from "socket.io-client";
 import Stripe from "stripe";
 import { prisma } from "../src/db.js";
 import {
@@ -16,7 +17,8 @@ const webhookSecret = "whsec_local_regression_only";
 const children = [];
 
 async function startServer(serverPort = port, extra = {}) {
-  const child = spawn(process.execPath, ["index.js"], {
+  const args = extra.TEST_UID ? ["--import", "./test/fixtures/firebase.js"] : [];
+  const child = spawn(process.execPath, [...args, "index.js"], {
     env: {
       ...process.env,
       PORT: String(serverPort),
@@ -427,6 +429,44 @@ test("Weekly availability, historical transactions and shared chat regressions",
         assert.equal(response.status, 401);
       },
     );
+
+    const production = `http://127.0.0.1:${port + 2}`;
+    await prisma.user.update({ where: { id: tutor.id }, data: { firebaseUid: marker } });
+    await startServer(port + 2, {
+      NODE_ENV: "production", PAYMENT_MODE: "local", TEST_UID: marker,
+    });
+    const headers = { Authorization: `Bearer ${marker}`, "x-user-id": String(admin.id) };
+    await t.test("Chat maps verified Firebase identities for HTTP and sockets", async () => {
+      const me = await fetch(production + "/api/conversations/me", { headers });
+      assert.deepEqual(await me.json(), { id: tutor.id });
+      const list = await fetch(production + "/api/conversations", { headers });
+      assert.ok((await list.json()).some(c => c.partner.id === student.id));
+      const socket = io(production, { auth: { token: marker }, reconnection: false, timeout: 3000 });
+      try {
+        await new Promise((resolve, reject) => {
+          socket.once("connect", resolve);
+          socket.once("connect_error", reject);
+        });
+      } finally {
+        socket.disconnect();
+      }
+      assert.equal((await api(tutor, "/conversations/me")).body.id, tutor.id);
+    });
+
+    await t.test("production rejects simulated outcomes before processing a booking", async () => {
+      for (const outcome of ["success", "failure"]) {
+        const response = await fetch(production + "/api/bookings/unknown/pay-acceptance", {
+          method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ outcome, attemptId: randomUUID() }),
+        });
+        assert.equal(response.status, 403);
+      }
+      const config = await fetch(production + "/api/bookings/config", { headers });
+      assert.equal((await config.json()).paymentMode, "disabled");
+      assert.equal((await api(tutor, "/bookings/unknown/pay-acceptance", "POST", {
+        outcome: "success", attemptId: randomUUID(),
+      })).status, 403);
+    });
   } finally {
     for (const child of children) child.kill();
     const ids = users.map((account) => account.id);

@@ -170,7 +170,7 @@ export function bookingRoutes(io) {
     res.json({
       acceptanceFeeVnd: config.acceptanceFeeVnd,
       requestHoldHours: requestHoldHours(),
-      paymentMode: "local",
+      paymentMode: demoEnabled() ? "local" : "disabled",
       payerRole: "tutor",
     });
   });

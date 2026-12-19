@@ -29,7 +29,7 @@ export const bookingInclude = {
 export const demoEnabled = () =>
   process.env.PAYMENT_MODE === "local" &&
   process.env.AUTH_MODE === "dev" &&
-  process.env.NODE_ENV !== "production";
+  ["development", "test"].includes(process.env.NODE_ENV);
 
 export async function expireHolds() {
   return prisma.$transaction(async (db) => {

@@ -1,6 +1,7 @@
 import { prisma } from "./db.js";
 import {
   bookingInclude,
+  demoEnabled,
   check,
   expireHolds,
   integer,
@@ -139,6 +140,7 @@ async function checkConflicts(db, rule, match, excludeId) {
 }
 
 export async function createRecurringRequest(studentId, body) {
+  check(demoEnabled(), "Chưa hỗ trợ thanh toán nhận lớp ngoài demo local", 403);
   integer(body.matchId);
   const initial = await prisma.match.findUnique({
     where: { id: body.matchId },
@@ -246,6 +248,7 @@ export async function rejectRecurringRequest(tutorId, bookingId, body) {
 }
 
 export async function payAcceptanceFee(tutorId, bookingId, body) {
+  check(demoEnabled(), "Chỉ hỗ trợ thanh toán giả lập trong demo local", 403);
   check(
     ["success", "failure"].includes(body.outcome),
     "Chọn kết quả thanh toán giả lập",
@@ -262,7 +265,8 @@ export async function payAcceptanceFee(tutorId, bookingId, body) {
     const booking = await lockedRequest(db, tutorId, bookingId);
     const transaction = booking.transaction;
     check(
-      transaction?.purpose === "class_acceptance" &&
+      transaction?.provider === "local" &&
+        transaction.purpose === "class_acceptance" &&
         transaction.payerId === tutorId,
       "Người đóng phí phải là gia sư nhận yêu cầu",
       403,

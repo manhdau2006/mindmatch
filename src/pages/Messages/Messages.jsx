@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Send, AlertCircle, RotateCw } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import './Messages.css';
-import { formatChatTime, formatMessageTime } from '../../lib/chatApi';
+import { useAuth } from '../../context/AuthContext';
+import { apiFetch, formatChatTime, formatMessageTime } from '../../lib/chatApi';
 import useChat from './useChat';
 
 const DEV_DEFAULT_USER_ID = 1;
@@ -34,12 +35,37 @@ function partnerStatusText(partner) {
 }
 
 export default function Messages() {
-  const location = useLocation();
+  const { currentUser } = useAuth();
+  const { search } = useLocation();
+  const demo = import.meta.env.VITE_BOOKING_DEMO === 'true';
+  const requested = new URLSearchParams(search).get('as');
+  const demoId = demo || (import.meta.env.DEV && !currentUser && requested)
+    ? Number(requested) || DEV_DEFAULT_USER_ID : null;
+  if (!demoId && !currentUser) return <p>Đăng nhập để xem tin nhắn.</p>;
+  return <ChatSession key={demoId ? `demo:${demoId}` : `firebase:${currentUser.uid}`}
+    demoId={demoId} user={currentUser} />;
+}
 
-  // TODO: khi phần Đăng nhập xong, lấy id + token của user đăng nhập thay cho ?as=
-  const myId = Number(new URLSearchParams(location.search).get('as')) || DEV_DEFAULT_USER_ID;
-  const auth = useMemo(() => ({ userId: myId }), [myId]);
+function ChatSession({ demoId, user }) {
+  const [identity, setIdentity] = useState(null);
+  const [error, setError] = useState('');
+  const auth = useMemo(() => demoId
+    ? { userId: demoId }
+    : { getToken: () => user.getIdToken() }, [demoId, user]);
 
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/conversations/me', { auth })
+      .then(({ id }) => { if (active) setIdentity(id); })
+      .catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [auth]);
+
+  if (!identity) return <p>{error || 'Đang xác thực…'}</p>;
+  return <ChatView auth={auth} myId={identity} />;
+}
+
+function ChatView({ auth, myId }) {
   const {
     conversations,
     messages,
@@ -54,7 +80,7 @@ export default function Messages() {
     retryMessage,
     setTyping,
     dismissError,
-  } = useChat(auth);
+  } = useChat(auth, myId);
 
   const [inputMessage, setInputMessage] = useState('');
   const bottomRef = useRef(null);

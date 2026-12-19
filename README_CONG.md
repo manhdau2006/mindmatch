@@ -47,6 +47,7 @@ Mở terminal mới tại thư mục gốc repo. URL bên dưới tương ứng 
 ```powershell
 Set-Location server
 $env:DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/template1?sslmode=disable&pgbouncer=true&connection_limit=1&connect_timeout=10&pool_timeout=10&max_idle_connection_lifetime=1'
+$env:NODE_ENV='development'
 $env:AUTH_MODE='dev'
 $env:PAYMENT_MODE='local'
 $env:REQUEST_HOLD_HOURS='24'
@@ -84,6 +85,7 @@ Trong lúc phát triển giao diện, có thể dùng `npm.cmd run dev -- --host
 |---|---|---|
 | Backend | `DATABASE_URL` | PostgreSQL local, bắt buộc |
 | Backend | `AUTH_MODE` | `dev` cho tài khoản demo, `token` cho Firebase ID token |
+| Backend | `NODE_ENV` | `development` bắt buộc cho thanh toán demo local |
 | Backend | `PAYMENT_MODE` | `local` trong cấu hình demo |
 | Backend | `REQUEST_HOLD_HOURS` | Thời hạn chờ gia sư, mặc định 24 giờ, tối đa 168 giờ |
 | Backend | `PORT` | `5000` |

@@ -5,7 +5,8 @@ import { prisma } from './db.js';
 
 // dev: client gửi thẳng userId (header `x-user-id` / socket auth `{ userId }`) để test.
 // token: xác minh Firebase ID token và tra ánh xạ User.firebaseUid.
-export const AUTH_MODE = process.env.AUTH_MODE || 'dev';
+export const AUTH_MODE = process.env.AUTH_MODE === 'dev' &&
+  [undefined, 'development', 'test'].includes(process.env.NODE_ENV) ? 'dev' : 'token';
 
 async function verifyToken(token) {
   if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
@@ -24,7 +25,7 @@ class AuthError extends Error {
 
 async function resolveUser({ token, devUserId }) {
   let rawId;
-  if (AUTH_MODE !== 'dev' || process.env.NODE_ENV === 'production' || !devUserId) {
+  if (AUTH_MODE !== 'dev' || token || !devUserId) {
     if (!token) throw new AuthError('Chưa đăng nhập');
     rawId = await verifyToken(token);
   } else {

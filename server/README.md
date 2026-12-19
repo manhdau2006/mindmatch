@@ -40,7 +40,7 @@ Server chạy ở `http://localhost:5000`. Mở `http://localhost:5000/api/healt
 
 Gõ ở tab này, tab kia nhận ngay.
 
-> `?as=<id>` là cách giả làm user khi chưa có đăng nhập. Khi phần Đăng nhập xong sẽ bỏ.
+> `?as=<id>` chỉ dùng cho demo khi chạy Vite dev chưa đăng nhập hoặc bật `VITE_BOOKING_DEMO=true`, với backend `AUTH_MODE=dev`. Khi dùng Firebase, REST và Socket.IO gửi ID token. `GET /api/conversations/me` trả ID đã ánh xạ qua `User.firebaseUid`.
 
 ## 4. Các lệnh hay dùng
 

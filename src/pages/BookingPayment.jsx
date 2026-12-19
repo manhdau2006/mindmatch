@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext";
 import { API_URL, apiFetch } from "../lib/chatApi";
@@ -266,7 +266,7 @@ export function RecurringRequestForm({
   );
 }
 
-function TutorDecision({ booking, request, onAction, busy }) {
+function TutorDecision({ booking, request, onAction, busy, canPay }) {
   const [showPayment, setShowPayment] = useState(false);
   const [showRejection, setShowRejection] = useState(false);
   const [reason, setReason] = useState("");
@@ -295,7 +295,7 @@ function TutorDecision({ booking, request, onAction, busy }) {
       )}
       <div className="decision-buttons">
         <button
-          disabled={busy}
+          disabled={busy || !canPay}
           onClick={() => {
             setShowPayment(true);
             setShowRejection(false);
@@ -314,7 +314,7 @@ function TutorDecision({ booking, request, onAction, busy }) {
           Từ chối yêu cầu
         </button>
       </div>
-      {showPayment && (
+      {canPay && showPayment && (
         <div className="payment-simulation">
           <h4>Thanh toán giả lập phí nhận lớp</h4>
           <p>
@@ -373,6 +373,7 @@ export function RecurringBookingCard({
   request,
   onAction,
   busy,
+  canPay,
   now,
 }) {
   const expired =
@@ -426,6 +427,7 @@ export function RecurringBookingCard({
       </p>
       {assignedTutor && status === "pending_tutor" && (
         <TutorDecision
+          canPay={canPay}
           booking={booking}
           request={request}
           onAction={onAction}
@@ -555,7 +557,15 @@ function LegacyBookingHistory({ bookings }) {
 export default function BookingPayment() {
   const { currentUser } = useAuth();
   const demoUI = import.meta.env.VITE_BOOKING_DEMO === "true";
-  const demoId = new URLSearchParams(window.location.search).get("as") || "";
+  const { search } = useLocation();
+  const demoId = demoUI ? new URLSearchParams(search).get("as") || "" : "";
+  if (!currentUser && !demoUI) return <Link to="/login">Đăng nhập để xem lịch</Link>;
+  // Unmount the entire session, including pending loads and nested forms, on identity changes.
+  return <BookingSession key={demoId ? `demo:${demoId}` : `firebase:${currentUser?.uid}`}
+    currentUser={currentUser} demoUI={demoUI} demoId={demoId} />;
+}
+
+function BookingSession({ currentUser, demoUI, demoId }) {
   const [demoDraft, setDemoDraft] = useState(demoId);
   const [me, setMe] = useState(null);
   const [config, setConfig] = useState(null);
@@ -590,8 +600,18 @@ export default function BookingPayment() {
 
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    const [identity, list, settings] = await Promise.all([
-      request("/me"),
+    const identity = await request("/me").catch((error) => {
+      if (version === loadVersion.current) {
+        setMe(null);
+        setAdmin(null);
+        setBookings([]);
+        setMatches([]);
+        setConfig(null);
+      }
+      throw error;
+    });
+    if (version !== loadVersion.current) return;
+    const [list, settings] = await Promise.all([
       request("/"),
       request("/config"),
     ]);
@@ -739,6 +759,7 @@ export default function BookingPayment() {
       )}
       {me && config && (
         <>
+          {config.paymentMode === "disabled" && <p>Chưa hỗ trợ thanh toán nhận lớp ngoài demo local.</p>}
           <div className="identity-row">
             <p>
               {me.user.name} · {roleLabels[me.user.role] || me.user.role}
@@ -864,6 +885,7 @@ export default function BookingPayment() {
                 request={request}
                 onAction={act}
                 busy={busy}
+                canPay={config.paymentMode === "local"}
                 now={now}
               />
             ))}
