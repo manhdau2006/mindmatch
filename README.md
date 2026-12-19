@@ -60,3 +60,48 @@ mindmatch/
         ├── Resources.jsx         # Kho tài liệu, tài nguyên học tập và tham khảo
         ├── Sessions.jsx          # Quản lý các buổi hẹn, phiên cố vấn (lịch hẹn sắp tới, lịch sử gặp)
         └── Settings.jsx          # Thiết lập cấu hình tài khoản cá nhân và tùy chọn hệ thống
+
+## Tài khoản và duyệt hồ sơ gia sư
+
+Người dùng đăng ký tại `/login`, xác thực email và chọn **Học viên** hoặc **Gia sư** ở `/onboarding`. Gia sư chọn **Lưu và gửi duyệt** tại `/profile`. Admin xem hồ sơ tại `/admin/tutors`, rồi duyệt hoặc từ chối kèm lý do. Gia sư xem kết quả và có thể sửa rồi gửi lại hồ sơ bị từ chối.
+
+### Chạy thử với Firebase Emulator
+
+Từ thư mục chứa `package.json`, cài các gói bằng `npm ci`. Sau đó chạy Emulator trong một terminal.
+
+```powershell
+npx --yes firebase-tools emulators:start --only auth,firestore --project demo-mindmatch
+```
+
+Trong terminal PowerShell thứ hai, chạy giao diện.
+
+```powershell
+$env:VITE_USE_FIREBASE_EMULATORS = 'true'
+npm run dev
+```
+
+Mở `/login` tại địa chỉ Vite in ra. Sau khi đăng ký, mở liên kết xác thực được in trong terminal Firebase Emulator, rồi chọn **Tôi đã xác thực** trên Mind Match.
+
+### Dùng Firebase của nhóm
+
+Sao chép `.env.example` thành `.env`, điền cấu hình ứng dụng web, đặt `VITE_USE_FIREBASE_EMULATORS=false` và bật **Email/Password** trong Firebase Authentication. Tạo Cloud Firestore rồi triển khai [quy tắc Firestore](firestore.rules) cùng phiên bản ứng dụng có luồng xác thực mới. Nếu dự án Firebase đã có quy tắc, gộp phần `users` và `tutorApplications` trước khi triển khai.
+
+Để duyệt gia sư, tài khoản Admin cần email đã xác thực và [Firebase custom claim `admin: true`](https://firebase.google.com/docs/auth/admin/custom-claims). Sau khi được cấp quyền, Admin đăng nhập lại rồi mở `/admin/tutors`.
+
+Đặt lịch, thanh toán và chat dùng API của `server/`. Trong chế độ xác thực Firebase thật, backend tiếp tục tra tài khoản PostgreSQL qua `User.firebaseUid`. Thiết lập server và liên kết tài khoản theo [README_CONG.md](README_CONG.md) và [server/README.md](server/README.md). Chế độ demo của các module này tiếp tục dùng `VITE_BOOKING_DEMO` và `VITE_API_URL`.
+
+### Công việc tích hợp riêng cho PostgreSQL
+
+Đăng ký Firebase chỉ tạo tài khoản Auth và hồ sơ Firestore sau khi hoàn tất onboarding. Booking và Chat cần liên kết User.firebaseUid hiện có. Tài khoản chưa liên kết sẽ nhận HTTP 403. Xem hướng dẫn liên kết thủ công trong [README_CONG.md](README_CONG.md).
+
+Việc tự động tạo hoặc liên kết User trong PostgreSQL và đồng bộ quyền gia sư là công việc backend riêng. Backend cần xác minh danh tính, xử lý liên kết trùng và kiểm tra phê duyệt trước khi cấp quyền. Việc chọn vai trò hoặc được duyệt trên Firestore không tự cấp quyền đặt lịch.
+
+### Kiểm thử tài khoản
+
+Chạy `npm run test:identity` để kiểm tra phiên đăng nhập, chuyển tài khoản và chế độ demo. Để kiểm tra quyền Firestore, khởi động Emulator với quy tắc trong dự án theo hướng dẫn ở trên. Trong terminal khác, chạy lệnh sau trên macOS hoặc Linux.
+
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node --test test/firestore.test.js
+```
+
+Bộ kiểm thử dùng tài khoản giả lập và dữ liệu riêng với ID ngẫu nhiên trong dự án cục bộ `demo-mindmatch`.

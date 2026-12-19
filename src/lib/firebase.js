@@ -1,9 +1,16 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { getDatabase } from 'firebase/database';
 
-const firebaseConfig = {
+export const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true';
+const projectId = 'demo-mindmatch';
+
+const firebaseConfig = useEmulators ? {
+  apiKey: 'demo-api-key',
+  projectId,
+  databaseURL: `https://${projectId}-default-rtdb.firebaseio.com`,
+} : {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || (import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch-key' : undefined),
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || (import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch' : undefined),
@@ -13,12 +20,23 @@ const firebaseConfig = {
   databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
 };
 
-// Khởi tạo Firebase App (tránh khởi tạo lại nhiều lần nếu đã tồn tại instance)
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+// Demo credentials initialize the SDK for Booking, but cannot authenticate real accounts.
+const demoOnly = import.meta.env.VITE_BOOKING_DEMO === 'true' && !useEmulators &&
+  (!import.meta.env.VITE_FIREBASE_API_KEY || !import.meta.env.VITE_FIREBASE_PROJECT_ID);
+export const firebaseConfigured = !demoOnly && Boolean(
+  firebaseConfig.apiKey && firebaseConfig.apiKey !== 'your_firebase_api_key_here' &&
+  firebaseConfig.projectId && firebaseConfig.projectId !== 'your_project_id',
+);
+const existingApp = getApps().length > 0;
+const app = (firebaseConfigured || demoOnly) ? (existingApp ? getApp() : initializeApp(firebaseConfig)) : null;
 
-// Khởi tạo và export các dịch vụ Firebase
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const rtdb = getDatabase(app);
+export const auth = app ? getAuth(app) : null;
+export const db = app ? getFirestore(app) : null;
+export const rtdb = app && firebaseConfig.databaseURL ? getDatabase(app) : null;
+
+if (useEmulators && !existingApp) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 export default app;

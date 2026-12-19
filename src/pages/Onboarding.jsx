@@ -1,20 +1,16 @@
 import React from 'react';
-import PagePlaceholder from '../components/PagePlaceholder';
-import { UserCheck } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import AccountLayout from '../components/AccountLayout';
+import ProfileForm from '../components/ProfileForm';
+import { useAuth } from '../context/AuthContext';
 
 export default function Onboarding() {
+  const { currentUser, userProfile } = useAuth();
+  if (userProfile?.onboardingComplete) return <Navigate to="/profile" replace />;
+
   return (
-    <PagePlaceholder
-      title="Trang Khởi tạo Hồ sơ (Onboarding)"
-      route="/onboarding"
-      icon={UserCheck}
-      description="Quy trình từng bước (Step-by-step wizard) giúp người dùng mới thiết lập thông tin ban đầu: ảnh đại diện, danh xưng, kinh nghiệm làm việc và định hướng chuyên môn."
-      features={[
-        'Lựa chọn vai trò chính xác (Mentor hướng dẫn hoặc Mentee học viên)',
-        'Nhập tóm tắt tiểu sử (Bio), mục tiêu nghề nghiệp và liên kết LinkedIn',
-        'Tải lên ảnh đại diện hoặc chọn avatar hoạt họa mẫu',
-        'Lưu trực tiếp vào Firestore collection users'
-      ]}
-    />
+    <AccountLayout title="Khởi tạo hồ sơ" description="Chọn vai trò và giới thiệu bản thân để hoàn tất hồ sơ Mind Match.">
+      <ProfileForm key={currentUser.uid} user={currentUser} profile={userProfile} />
+    </AccountLayout>
   );
 }

@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() {
+      return request.auth != null && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isOwner(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return verified() && request.auth.token.get('admin', false) == true;
+    }
+
+    function nonBlank(value) {
+      return value is string && value.matches('(?s).*[^\\s\\p{Z}\\x{FEFF}\\x0B].*');
+    }
+
+    // Rules have no list iteration. Check each possible position up to the form limit.
+    function validSkill(skills, index) {
+      return skills.size() <= index || (nonBlank(skills[index]) && skills[index].size() <= 240);
+    }
+
+    function validSkills(skills) {
+      return skills is list && skills.size() <= 10
+        && validSkill(skills, 0) && validSkill(skills, 1)
+        && validSkill(skills, 2) && validSkill(skills, 3)
+        && validSkill(skills, 4) && validSkill(skills, 5)
+        && validSkill(skills, 6) && validSkill(skills, 7)
+        && validSkill(skills, 8) && validSkill(skills, 9);
+    }
+
+    function validProfile(data) {
+      return data.role in ['mentor', 'mentee']
+        && data.onboardingComplete == true
+        && nonBlank(data.fullName) && data.fullName.size() <= 100
+        && validSkills(data.skills)
+        && data.bio is string && data.bio.size() <= 1000
+        && data.experience is string && data.experience.size() <= 800
+        && (data.role != 'mentor'
+          || (data.skills.size() > 0 && nonBlank(data.bio) && nonBlank(data.experience)))
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'role', 'fullName', 'skills', 'bio', 'experience',
+          'onboardingComplete', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && validProfile(request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'skills', 'bio', 'experience', 'onboardingComplete', 'updatedAt'
+        ])
+        && validProfile(request.resource.data);
+    }
+
+    function validSubmission(uid) {
+      let source = get(/databases/$(database)/documents/users/$(uid)).data;
+      let data = request.resource.data;
+      return source.role == 'mentor' && source.onboardingComplete == true
+        && data.keys().hasOnly([
+          'profile', 'status', 'submittedAt', 'reviewedAt', 'reviewerUid', 'reviewNote'
+        ])
+        && data.profile == {
+          'fullName': source.fullName,
+          'email': source.email,
+          'skills': source.skills,
+          'bio': source.bio,
+          'experience': source.experience
+        }
+        && data.status == 'pending'
+        && data.submittedAt == request.time
+        && data.reviewedAt == null
+        && data.reviewerUid == null
+        && data.reviewNote == '';
+    }
+
+    function validReview() {
+      let data = request.resource.data;
+      return resource.data.status == 'pending'
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedAt', 'reviewerUid', 'reviewNote'
+        ])
+        && data.reviewedAt == request.time && data.reviewerUid == request.auth.uid
+        && data.reviewNote is string
+        && ((data.status == 'approved' && data.reviewNote == '')
+          || (data.status == 'rejected' && nonBlank(data.reviewNote) && data.reviewNote.size() <= 500));
+    }
+
+    match /tutorApplications/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) && validSubmission(uid);
+      allow update: if (isAdmin() && request.auth.uid != uid && validReview())
+        || (isOwner(uid) && resource.data.status == 'rejected' && validSubmission(uid));
+    }
+  }
+}

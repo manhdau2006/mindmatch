@@ -88,3 +88,143 @@ test('frontend identity boundaries', async (t) => {
     assert.deepEqual(await new Promise(socket.auth), { token: 'renewed' });
   });
 });
+
+test('verified claims, administrator access and profile isolation across sign-ins', async t => {
+  const { Routes, Route } = await import('react-router-dom');
+  const listeners = new Map();
+  const fixture = globalThis.accountFixture = {
+    listen(uid, callback) {
+      listeners.set(uid, callback);
+      return () => listeners.delete(uid);
+    },
+  };
+  const server = await createServer({
+    configFile: false, envFile: false, logLevel: 'error',
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+    plugins: [{
+      name: 'account-fixtures', enforce: 'pre',
+      transform(code, id) {
+        if (id.includes('/src/')) return code.replace(/'firebase\/(auth|firestore)'/g, "'./firebase'");
+      },
+      resolveId(id) {
+        if (['../lib/firebase', './firebase'].includes(id)) {
+          return '\0account-fixture';
+        }
+      },
+      load(id) {
+        if (id !== '\0account-fixture') return;
+        return `
+          const fixture = globalThis.accountFixture;
+          export const auth = {}, db = {}, useEmulators = false;
+          export const onIdTokenChanged = (_, cb) => {
+            fixture.change = cb;
+            return () => delete fixture.change;
+          };
+          export const getIdTokenResult = user => user.result;
+          export const doc = (_, collection, uid) => uid;
+          export const onSnapshot = fixture.listen;
+          export const reload = async user => { user.emailVerified = true };
+          export const getIdToken = async (user, force) => { fixture.refresh = [user, force] };
+          export const signOut = () => fixture.change(null);
+          export const signInWithEmailAndPassword = null, createUserWithEmailAndPassword = null,
+            sendEmailVerification = null, runTransaction = null, serverTimestamp = null;
+        `;
+      },
+    }],
+  });
+  let root, session;
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  t.after(async () => {
+    act(() => root?.unmount());
+    await server.close();
+    delete globalThis.accountFixture;
+    delete globalThis.window;
+  });
+  const { AuthProvider, useAuth } = await server.ssrLoadModule('/src/context/AuthContext.jsx');
+  const { default: Guard } = await server.ssrLoadModule('/src/components/RequireAccount.jsx');
+  const { default: Verification } = await server.ssrLoadModule('/src/pages/EmailVerification.jsx');
+  function Probe() {
+    session = useAuth();
+    return null;
+  }
+  const h = React.createElement;
+  await act(async () => {
+    root = create(h(MemoryRouter, { initialEntries: ['/admin/tutors'],
+      future: { v7_startTransition: true, v7_relativeSplatPath: true } },
+      h(AuthProvider, null, h(Probe), h(Routes, null,
+        h(Route, { element: h(Guard, { admin: true }) },
+          h(Route, { path: '/admin/tutors', element: 'PRIVATE REVIEW' })),
+        h(Route, { path: '/verify-email', element: h(Verification) }),
+        h(Route, { path: '/login', element: 'SIGNED OUT' })))));
+  });
+  const change = user => act(async () => { await fixture.change(user); });
+  const html = () => JSON.stringify(root.toJSON());
+  const alice = { uid: 'alice', result: { claims: { admin: true, email_verified: false } } };
+  await change(alice);
+  assert.equal(listeners.size, 0);
+  assert.equal(session.isAdmin, false);
+  assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  const check = root.root.findAllByType('button').find(b => b.children.join('').includes('Tôi đã xác thực'));
+  await act(async () => { await check.props.onClick(); });
+  assert.deepEqual(fixture.refresh, [alice, true]);
+  assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  alice.result = { claims: { admin: true, email_verified: true } };
+  await change(alice);
+  assert.match(html(), /PRIVATE REVIEW/);
+  assert.equal(session.currentUser, alice);
+  let refresh;
+  alice.result = new Promise(resolve => { refresh = resolve; });
+  await act(async () => { void fixture.change(alice); });
+  assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  assert.equal(session.isAdmin, false);
+  await act(async () => { refresh({ claims: { email_verified: true, admin: false } }); });
+  assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  alice.result = { claims: { email_verified: true, admin: true } };
+  await change(alice);
+  assert.match(html(), /PRIVATE REVIEW/);
+  const stale = listeners.get('alice');
+  act(() => stale({ data: () => ({ fullName: 'Alice' }) }));
+  assert.equal(session.userProfile.fullName, 'Alice');
+  let finish;
+  await act(async () => {
+    void fixture.change({ uid: 'late', result: new Promise(resolve => { finish = resolve; }) });
+  });
+  assert.equal(session.userProfile, null);
+  assert.equal(listeners.has('alice'), false);
+  const bob = { uid: 'bob', result: { claims: { admin: 'true', email_verified: true } } };
+  await change(bob);
+  await act(async () => {
+    listeners.get('bob')({ data: () => ({ fullName: 'Bob' }) });
+    stale({ data: () => ({ fullName: 'Alice' }) });
+    finish(alice.result);
+  });
+  assert.equal(session.currentUser, bob);
+  assert.equal(session.userProfile.fullName, 'Bob');
+  assert.equal(session.isAdmin, false);
+  assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  await act(async () => { await session.logout(); });
+  assert.equal(session.userProfile, null);
+  assert.equal(listeners.size, 0);
+  assert.match(html(), /SIGNED OUT/);
+});
+
+test('Booking demo initializes Firebase without live account credentials', async t => {
+  const { deleteApp } = await import('firebase/app');
+  const server = await createServer({
+    configFile: false, envFile: false, logLevel: 'error',
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  Object.assign(server.config.env, {
+    VITE_BOOKING_DEMO: 'true', VITE_USE_FIREBASE_EMULATORS: 'false',
+    VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '', VITE_FIREBASE_DATABASE_URL: '',
+  });
+  const firebase = await server.ssrLoadModule('/src/lib/firebase.js');
+  t.after(() => deleteApp(firebase.default));
+  assert.equal(firebase.default.options.projectId, 'demo-mindmatch');
+  assert.ok(firebase.auth && firebase.db);
+  assert.equal(firebase.firebaseConfigured, false);
+  assert.equal(firebase.useEmulators, false);
+});
