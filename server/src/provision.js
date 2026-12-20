@@ -10,6 +10,11 @@ export class AuthError extends Error {
 
 const conflict = () => new AuthError('Email đã được sử dụng. Liên hệ hỗ trợ để xác minh tài khoản.', 409);
 
+export function isApprovedTutor(uid, review) {
+  return Boolean(review?.status === 'approved' && review.reviewedAt instanceof Timestamp &&
+    typeof review.reviewerUid === 'string' && review.reviewerUid && review.reviewerUid !== uid);
+}
+
 export async function provision({ uid, email, email_verified }) {
   if (email_verified !== true || typeof email !== 'string' || !email.trim()) {
     throw new AuthError('Vui lòng xác minh email', 403);
@@ -30,8 +35,7 @@ export async function provision({ uid, email, email_verified }) {
   if (profile.role === 'mentor') {
     const review = (await db.collection('tutorApplications').doc(uid).get()).data();
     // Firestore rules reserve this transition for a different verified admin.
-    if (review?.status === 'approved' && review.reviewedAt instanceof Timestamp &&
-        typeof review.reviewerUid === 'string' && review.reviewerUid && review.reviewerUid !== uid) {
+    if (isApprovedTutor(uid, review)) {
       role = 'tutor';
     }
   }

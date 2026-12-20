@@ -10,6 +10,7 @@ import { conversationRoutes } from './src/routes/conversations.js';
 import { bookingRoutes } from './src/routes/bookings.js';
 import { stripeWebhook } from './src/payments.js';
 import { expireHolds } from './src/bookingService.js';
+import { matchingRoutes } from './src/routes/matching.js';
 
 const PORT = process.env.PORT || 5000;
 const CORS_ORIGINS = process.env.CORS_ORIGINS
@@ -32,6 +33,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
 app.post('/api/auth/provision', provisionAccount);
 app.use('/api/conversations', conversationRoutes(io));
 app.use('/api/bookings', bookingRoutes(io));
+app.use('/api/matching', matchingRoutes(io));
 const expiryWorker = setInterval(() => expireHolds().catch(error => console.error('Expiry worker', error.message)), 15000);
 expiryWorker.unref();
 

@@ -113,7 +113,7 @@ export const AuthProvider = ({ children }) => {
   const user = session.currentUser;
   const ready = uid && profile?.uid === uid && profile.data?.onboardingComplete === true;
   useEffect(() => {
-    if (!ready || import.meta.env.VITE_BOOKING_DEMO === 'true') {
+    if (!ready) {
       setSync(null);
       return;
     }

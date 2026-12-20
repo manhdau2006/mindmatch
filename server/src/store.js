@@ -29,8 +29,8 @@ export function getConversation(conversationId) {
 export const isParticipant = (conversation, userId) =>
   !!conversation && (conversation.studentId === userId || conversation.tutorId === userId);
 
-export function createConversation(studentId, tutorId) {
-  return prisma.conversation.upsert({
+export function createConversation(studentId, tutorId, db = prisma) {
+  return db.conversation.upsert({
     where: { studentId_tutorId: { studentId, tutorId } },
     update: {},
     create: { studentId, tutorId },

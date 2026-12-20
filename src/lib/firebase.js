@@ -11,9 +11,9 @@ const firebaseConfig = useEmulators ? {
   projectId,
   databaseURL: `https://${projectId}-default-rtdb.firebaseio.com`,
 } : {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || (import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch-key' : undefined),
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || (import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch-key' : undefined),
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || (import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch' : undefined),
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || (import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === 'true' ? 'demo-mindmatch' : undefined),
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
@@ -21,7 +21,7 @@ const firebaseConfig = useEmulators ? {
 };
 
 // Demo credentials initialize the SDK for Booking, but cannot authenticate real accounts.
-const demoOnly = import.meta.env.VITE_BOOKING_DEMO === 'true' && !useEmulators &&
+const demoOnly = import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === 'true' && !useEmulators &&
   (!import.meta.env.VITE_FIREBASE_API_KEY || !import.meta.env.VITE_FIREBASE_PROJECT_ID);
 export const firebaseConfigured = !demoOnly && Boolean(
   firebaseConfig.apiKey && firebaseConfig.apiKey !== 'your_firebase_api_key_here' &&
