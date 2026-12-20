@@ -663,6 +663,22 @@ test("Tutor-paid recurring class booking through the real API", async (t) => {
     );
 
     await t.test(
+      "changing a tutor schedule preserves pending and confirmed recurring classes",
+      async () => {
+        const data = await fixture();
+        const booking = await createRequest(data);
+        const incompatible = { weekdays: [1], sessionsPerWeek: 1, startTime: "19:00", endTime: "20:00" };
+        const compatible = { weekdays: [2, 4], sessionsPerWeek: 2, startTime: "18:00", endTime: "21:00" };
+        assert.equal((await api(data.tutor, "/schedule", "PUT", incompatible)).status, 409);
+        assert.equal((await api(data.tutor, "/schedule", "PUT", compatible)).status, 200);
+        assert.equal((await pay(data.tutor, booking.id)).status, 200);
+        assert.equal((await api(data.tutor, "/schedule", "PUT", incompatible)).status, 409);
+        const schedule = await api(data.tutor, "/schedule");
+        assert.deepEqual(schedule.body.weekdays, compatible.weekdays);
+      },
+    );
+
+    await t.test(
       "confirmation rechecks current Match and tutor availability before charging",
       async () => {
         const changedMatch = await fixture();

@@ -49,7 +49,7 @@ export default function RequireAccount({ verified = true, backend = false, profi
     ? location.state?.from
     : location.pathname;
 
-  if (backend && import.meta.env.DEV && ['/messages', '/bookings'].includes(location.pathname) &&
+  if (backend && import.meta.env.DEV && ['/messages', '/bookings', '/availability'].includes(location.pathname) &&
       (import.meta.env.VITE_BOOKING_DEMO === 'true' || (!currentUser && location.pathname === '/messages' &&
         new URLSearchParams(location.search).get('as')))) return <Outlet />;
 

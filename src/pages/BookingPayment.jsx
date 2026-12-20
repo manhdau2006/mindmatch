@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext";
 import { API_URL, apiFetch } from "../lib/chatApi";
-import WeeklySchedule, {
+import {
   WeeklyScheduleSummary,
   slotDate,
 } from "../components/WeeklySchedule";
@@ -777,21 +777,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
             ngoài MindMatch.
           </div>
           {["student", "tutor"].includes(me.user.role) && (
-            <details className="availability-editor">
-              <summary>
-                {me.user.role === "tutor"
-                  ? "Cập nhật lịch rảnh hằng tuần"
-                  : "Lịch học mong muốn của gia đình"}
-              </summary>
-              <WeeklySchedule
-                key={me.user.id}
-                user={me.user}
-                request={request}
-                onAction={act}
-                busy={busy}
-                showPublishing={false}
-              />
-            </details>
+            <p><Link to={`/availability${demoSearch}`}>Quản lý lịch rảnh hằng tuần</Link></p>
           )}
           {me.user.role === "student" && (
             <section>

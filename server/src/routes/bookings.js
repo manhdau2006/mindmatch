@@ -22,6 +22,7 @@ import {
 } from "../recurringBookingService.js";
 import {
   publishWeeklySlots,
+  ensureSchedulePreservesBookings,
   validateWeeklySchedule,
 } from "../weeklySchedule.js";
 
@@ -77,6 +78,9 @@ export function bookingRoutes(io) {
     res.json(
       await prisma.$transaction(async (db) => {
         await lockParticipants(db, [req.userId]);
+        if (req.user.role === "tutor") {
+          await ensureSchedulePreservesBookings(db, req.userId, data);
+        }
         return db.weeklySchedule.upsert({
           where: { userId: req.userId },
           update: data,
