@@ -1,0 +1,18 @@
+.availability-page .availability-title { display: flex; align-items: center; gap: 12px; color: #312e81; margin-top: 24px; }
+.availability-page .availability-title h1 { margin: 0; }
+.availability-page .availability-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.availability-page .availability-toolbar h2 { margin: 0; }
+.availability-page .availability-toolbar p { color: #64748b; font-size: 14px; }
+.availability-page .availability-navigation, .availability-page .identity-row button { display: flex; align-items: center; gap: 6px; }
+.availability-page .availability-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; font-size: 12px; }
+.availability-page .availability-legend span { padding: 5px 9px; border-radius: 6px; }
+.availability-page .availability-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.availability-page .availability-day { min-height: 140px; padding: 9px; border: 1px solid #e2e8f0; background: white; border-radius: 10px; }
+.availability-page .availability-day-heading { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 10px; }
+.availability-page .availability-day-heading span, .availability-page .availability-empty { color: #64748b; font-size: 12px; }
+.availability-page .availability-event { border-radius: 7px; margin: 5px 0; padding: 7px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; overflow-wrap: anywhere; }
+.availability-page .available-label { background: #e0e7ff; color: #3730a3; }
+.availability-page .confirmed-label { background: #dcfce7; color: #166534; }
+.availability-page .pending-label { background: #fef3c7; color: #92400e; }
+@media (max-width: 850px) { .availability-page .availability-week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .availability-page .availability-week { grid-template-columns: 1fr; } }

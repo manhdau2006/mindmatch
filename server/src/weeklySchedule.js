@@ -1,5 +1,6 @@
 import { prisma } from "./db.js";
 import { check, integer } from "./bookingService.js";
+import { preservesBooking } from "./availabilityRules.js";
 
 const minuteMs = 60000;
 const vietnamOffsetMs = 7 * 60 * minuteMs;
@@ -103,4 +104,24 @@ export async function publishWeeklySlots(tutorId, price) {
       skippedCount: candidates.length - result.count,
     };
   });
+}
+
+// Called under the same participant lock used by recurring request/payment.
+export async function ensureSchedulePreservesBookings(db, tutorId, schedule) {
+  const now = new Date();
+  const bookings = await db.booking.findMany({
+    where: {
+      kind: "recurring_class",
+      match: { tutorId },
+      OR: [
+        { status: "confirmed" },
+        { status: "pending_tutor", expiresAt: { gt: now } },
+      ],
+    },
+  });
+  check(
+    bookings.every((booking) => preservesBooking(schedule, booking, now)),
+    "Lịch mới không bao phủ lớp đã xác nhận hoặc yêu cầu đang giữ chỗ. Hãy giữ các khung giờ của những lớp này.",
+    409,
+  );
 }

@@ -166,6 +166,7 @@ export default function App() {
           <Route path="/my-mentees" element={<MyMentees />} />
           <Route path="/preferences" element={<MenteePreferences />} />
           <Route path="/bookings" element={<BookingPayment />} />
+          <Route path="/availability" element={<Availability />} />
           <Route path="/messages" element={<Messages />} />
         </Route>
         <Route path="/" element={<Landing />} />
@@ -176,7 +177,6 @@ export default function App() {
         <Route element={<RequireAccount loadProfile />}>
           <Route path="/onboarding" element={<Onboarding />} />
         </Route>
-        <Route path="/availability" element={<Availability />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/notifications" element={<Notifications />} />
