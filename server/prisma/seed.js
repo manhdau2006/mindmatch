@@ -9,6 +9,7 @@ const users = [
   { email: 'tuan.tutor@mindmatch.test', name: 'Thầy Hoàng Tuấn', role: 'tutor', avatar: avatar('photo-1534528741775-53994a69daeb') },
   { email: 'linh.tutor@mindmatch.test', name: 'Cô Mai Linh', role: 'tutor', avatar: avatar('photo-1494790108377-be9c29b29330') },
   { email: 'duc.tutor@mindmatch.test', name: 'Anh Minh Đức', role: 'tutor', avatar: avatar('photo-1507003211169-0a1dd7228f2d') },
+  { email: 'admin@mindmatch.test', name: 'Quản trị viên MindMatch', role: 'admin', avatar: null },
 ];
 
 const conversations = [
@@ -58,6 +59,29 @@ async function main() {
     }
     await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
   }
+
+  // Tạo sẵn 1 Match + 1 Booking đã hoàn tất (completed) để test luồng Đánh giá sau buổi học
+  const tuanTutor = byEmail['tuan.tutor@mindmatch.test'];
+  const demoMatch = await prisma.match.upsert({
+    where: { studentId_tutorId: { studentId: student.id, tutorId: tuanTutor.id } },
+    update: { active: true },
+    create: { studentId: student.id, tutorId: tuanTutor.id, source: 'demo' },
+  });
+  await prisma.booking.upsert({
+    where: { id: '00000000-0000-4000-8000-000000000001' },
+    update: {},
+    create: {
+      id: '00000000-0000-4000-8000-000000000001',
+      matchId: demoMatch.id,
+      kind: 'recurring_class',
+      recurrenceWeekdays: [2, 4],
+      startTime: '19:00',
+      endTime: '20:30',
+      status: 'completed',
+      confirmedAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    },
+  });
 
   console.log('Users:', Object.values(byEmail).map((u) => `${u.id}=${u.name}`).join(', '));
 }

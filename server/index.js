@@ -8,6 +8,9 @@ import { socketAuth, AUTH_MODE, provisionAccount } from './src/auth.js';
 import { joinRooms, registerChatHandlers } from './src/chat.js';
 import { conversationRoutes } from './src/routes/conversations.js';
 import { bookingRoutes } from './src/routes/bookings.js';
+import { reviewRoutes } from './src/routes/reviews.js';
+import { reportRoutes } from './src/routes/reports.js';
+import { adminRoutes } from './src/routes/admin.js';
 import { stripeWebhook } from './src/payments.js';
 import { expireHolds } from './src/bookingService.js';
 
@@ -32,6 +35,9 @@ app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
 app.post('/api/auth/provision', provisionAccount);
 app.use('/api/conversations', conversationRoutes(io));
 app.use('/api/bookings', bookingRoutes(io));
+app.use('/api/reviews', reviewRoutes());
+app.use('/api/reports', reportRoutes(io));
+app.use('/api/admin', adminRoutes(io));
 const expiryWorker = setInterval(() => expireHolds().catch(error => console.error('Expiry worker', error.message)), 15000);
 expiryWorker.unref();
 

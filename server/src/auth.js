@@ -49,6 +49,13 @@ export function requireAuth(req, res, next) {
   return authenticate(req, res, next, false);
 }
 
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ error: 'Chỉ Admin mới có quyền thực hiện thao tác này' });
+  }
+  next();
+}
+
 async function authenticate(req, res, next, tokenOnly) {
   try {
     const header = req.headers.authorization || '';

@@ -24,6 +24,7 @@ export default function AccountLayout({ title, description, wide = false, childr
               <NavLink className={navClass} to={profileLink}>Hồ sơ</NavLink>
               <NavLink className={navClass} to="/settings">Cài đặt</NavLink>
               {isAdmin && <NavLink className={navClass} to="/admin/tutors">Duyệt gia sư</NavLink>}
+              {isAdmin && <NavLink className={navClass} to="/admin/reports">Khiếu nại & Khóa TK</NavLink>}
             </nav>
           )}
         </div>

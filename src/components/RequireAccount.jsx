@@ -50,7 +50,8 @@ export default function RequireAccount({ verified = true, backend = false, profi
     : location.pathname;
 
   if (backend && (import.meta.env.VITE_BOOKING_DEMO === 'true' ||
-      (import.meta.env.DEV && !currentUser && location.pathname === '/messages' &&
+      (import.meta.env.DEV && !currentUser &&
+        (location.pathname === '/messages' || location.pathname === '/admin/reports') &&
         new URLSearchParams(location.search).get('as')))) return <Outlet />;
 
   if (!currentUser) return <Navigate to="/login" state={{ from }} replace />;

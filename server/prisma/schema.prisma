@@ -24,6 +24,12 @@ enum MessageType {
   system
 }
 
+enum ReportStatus {
+  pending
+  resolved
+  dismissed
+}
+
 // Bảng users tối giản để chat chạy được — phần Xác thực (Nguyên) bổ sung thêm cột.
 model User {
   id           Int       @id @default(autoincrement())
@@ -46,6 +52,11 @@ model User {
   studentConversations Conversation[] @relation("StudentConversations")
   tutorConversations   Conversation[] @relation("TutorConversations")
   messages             Message[]
+
+  reviewsWritten  Review[] @relation("ReviewsWritten")
+  reviewsReceived Review[] @relation("ReviewsReceived")
+  reportsFiled    Report[] @relation("ReportsFiled")
+  reportsReceived Report[] @relation("ReportsReceived")
 
   @@map("users")
 }
@@ -143,6 +154,7 @@ model Booking {
   match Match @relation(fields: [matchId], references: [id])
   slot TutorSlot? @relation(fields: [slotId], references: [id])
   transaction Transaction?
+  review Review?
   @@index([status, expiresAt])
   @@map("bookings")
 }
@@ -232,4 +244,41 @@ model Message {
 
   @@index([conversationId, id])
   @@map("messages")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  bookingId String?  @unique
+  studentId Int
+  tutorId   Int
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  student User     @relation("ReviewsWritten", fields: [studentId], references: [id])
+  tutor   User     @relation("ReviewsReceived", fields: [tutorId], references: [id])
+
+  @@index([tutorId, createdAt])
+  @@map("reviews")
+}
+
+model Report {
+  id             Int          @id @default(autoincrement())
+  reporterId     Int
+  reportedUserId Int
+  reason         String
+  evidence       String?
+  status         ReportStatus @default(pending)
+  adminNote      String?
+  resolvedBy     Int?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  reporter     User @relation("ReportsFiled", fields: [reporterId], references: [id])
+  reportedUser User @relation("ReportsReceived", fields: [reportedUserId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([reportedUserId])
+  @@map("reports")
 }

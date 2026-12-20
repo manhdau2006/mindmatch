@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext";
 import { API_URL, apiFetch } from "../lib/chatApi";
+import ReviewModal from "../components/ReviewModal";
+import { AccountBannedCard, LoginRequiredCard } from "../components/AuthStateCard";
 import WeeklySchedule, {
   WeeklyScheduleSummary,
   slotDate,
@@ -375,6 +377,7 @@ export function RecurringBookingCard({
   busy,
   canPay,
   now,
+  onOpenReview,
 }) {
   const expired =
     booking.status === "pending_tutor" &&
@@ -433,6 +436,26 @@ export function RecurringBookingCard({
           onAction={onAction}
           busy={busy}
         />
+      )}
+      {user.role === "student" && status === "completed" && (
+        <div className="pt-2">
+          {booking.review ? (
+            <p className="schedule-success">
+              Đã đánh giá {booking.review.rating}/5 ★
+              {booking.review.comment ? ` · "${booking.review.comment}"` : ""}
+            </p>
+          ) : (
+            onOpenReview && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onOpenReview(booking)}
+              >
+                Đánh giá gia sư ★
+              </button>
+            )
+          )}
+        </div>
       )}
       {!!booking.transaction.events?.length && (
         <details className="payment-events">
@@ -525,7 +548,7 @@ function AdminAcceptanceFees({ admin, request, onAction, busy }) {
   );
 }
 
-function LegacyBookingHistory({ bookings }) {
+function LegacyBookingHistory({ bookings, user, onOpenReview, busy }) {
   if (bookings.length === 0) return null;
   return (
     <details className="legacy-history">
@@ -548,6 +571,22 @@ function LegacyBookingHistory({ bookings }) {
                 booking.transaction.status}
             </p>
           )}
+          {user?.role === "student" && booking.status === "completed" && (
+            <div className="pt-2">
+              {booking.review ? (
+                <p className="schedule-success">
+                  Đã đánh giá {booking.review.rating}/5 ★
+                  {booking.review.comment ? ` · "${booking.review.comment}"` : ""}
+                </p>
+              ) : (
+                onOpenReview && (
+                  <button type="button" disabled={busy} onClick={() => onOpenReview(booking)}>
+                    Đánh giá gia sư ★
+                  </button>
+                )
+              )}
+            </div>
+          )}
         </article>
       ))}
     </details>
@@ -559,7 +598,14 @@ export default function BookingPayment() {
   const demoUI = import.meta.env.VITE_BOOKING_DEMO === "true";
   const { search } = useLocation();
   const demoId = demoUI ? new URLSearchParams(search).get("as") || "" : "";
-  if (!currentUser && !demoUI) return <Link to="/login">Đăng nhập để xem lịch</Link>;
+  if (!currentUser && !demoUI) {
+    return (
+      <LoginRequiredCard
+        title="Đăng nhập để xem lịch học"
+        description="Vui lòng đăng nhập tài khoản MindMatch để xem lịch học và đặt lịch."
+      />
+    );
+  }
   // Unmount the entire session, including pending loads and nested forms, on identity changes.
   return <BookingSession key={demoId ? `demo:${demoId}` : `firebase:${currentUser?.uid}`}
     currentUser={currentUser} demoUI={demoUI} demoId={demoId} />;
@@ -579,8 +625,18 @@ function BookingSession({ currentUser, demoUI, demoId }) {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
   const [requestFilter, setRequestFilter] = useState("all");
+  const [reviewTarget, setReviewTarget] = useState(null);
   const actionRef = useRef(false);
   const loadVersion = useRef(0);
+  const reviewAuth = useMemo(
+    () =>
+      demoUI && demoId
+        ? { userId: demoId }
+        : currentUser
+          ? { getToken: () => currentUser.getIdToken() }
+          : null,
+    [demoUI, demoId, currentUser],
+  );
   const getAuth = useCallback(
     async () =>
       demoUI && demoId
@@ -705,6 +761,10 @@ function BookingSession({ currentUser, demoUI, demoId }) {
   );
   const demoSearch =
     demoUI && demoId ? `?as=${encodeURIComponent(demoId)}` : "";
+
+  if (!loading && !me && error && (error.toLowerCase().includes("khoá") || error.toLowerCase().includes("khóa"))) {
+    return <AccountBannedCard message={error} />;
+  }
 
   return (
     <main className="booking-page">
@@ -858,6 +918,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                 ["all", "Tất cả"],
                 ["pending_tutor", "Chờ gia sư"],
                 ["confirmed", "Đã xác nhận"],
+                ["completed", "Hoàn tất"],
                 ["rejected", "Đã từ chối"],
               ].map(([value, label]) => (
                 <button
@@ -887,6 +948,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                 busy={busy}
                 canPay={config.paymentMode === "local"}
                 now={now}
+                onOpenReview={(target) => setReviewTarget(target)}
               />
             ))}
           </section>
@@ -899,7 +961,23 @@ function BookingSession({ currentUser, demoUI, demoId }) {
               busy={busy}
             />
           )}
-          <LegacyBookingHistory bookings={legacy} />
+          <LegacyBookingHistory
+            bookings={legacy}
+            user={me.user}
+            busy={busy}
+            onOpenReview={(target) => setReviewTarget(target)}
+          />
+          <ReviewModal
+            open={Boolean(reviewTarget)}
+            onClose={() => setReviewTarget(null)}
+            tutor={reviewTarget?.match?.tutor}
+            bookingId={reviewTarget?.id}
+            auth={reviewAuth}
+            onSubmitted={() => {
+              setNotice("Đã gửi đánh giá gia sư thành công!");
+              load().catch(() => {});
+            }}
+          />
         </>
       )}
     </main>

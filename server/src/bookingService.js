@@ -19,6 +19,7 @@ export const userSummary = {
 export const bookingInclude = {
   match: { include: { student: userSummary, tutor: userSummary } },
   slot: true,
+  review: { select: { id: true, rating: true, comment: true, createdAt: true } },
   transaction: {
     include: {
       payer: { select: { id: true, name: true, role: true } },

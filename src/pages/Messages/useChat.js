@@ -23,6 +23,7 @@ export default function useChat(auth, myId) {
   const [typingByConv, setTypingByConv] = useState({});
   const [status, setStatus] = useState('connecting'); // connecting | connected | error
   const [error, setError] = useState(null);
+  const [bannedReason, setBannedReason] = useState(null);
   const [loadingList, setLoadingList] = useState(true);
 
   const socketRef = useRef(null);
@@ -157,6 +158,13 @@ export default function useChat(auth, myId) {
       setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, status: 'closed' } : c)));
     });
 
+    socket.on('account_banned', ({ reason } = {}) => {
+      setStatus('error');
+      const msg = reason || 'Tài khoản của bạn đã bị quản trị viên khóa.';
+      setError(msg);
+      setBannedReason(msg);
+    });
+
     return () => {
       socket.disconnect();
       socketRef.current = null;
@@ -258,6 +266,7 @@ export default function useChat(auth, myId) {
     selectedId,
     status,
     error,
+    bannedReason,
     loadingList,
     openConversation,
     sendMessage,
