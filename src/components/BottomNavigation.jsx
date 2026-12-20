@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 export default function BottomNav() {
     const location = useLocation();
     const demoId = new URLSearchParams(location.search).get('as');
-    const demoSearch = import.meta.env.VITE_BOOKING_DEMO === 'true' && demoId ? `?as=${encodeURIComponent(demoId)}` : '';
+    const demoSearch = import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === 'true' && demoId ? `?as=${encodeURIComponent(demoId)}` : '';
     return (
         <nav className="bottom-nav">
             {NAV_ITEMS.map((item) => {

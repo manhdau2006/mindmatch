@@ -556,7 +556,7 @@ function LegacyBookingHistory({ bookings }) {
 
 export default function BookingPayment() {
   const { currentUser } = useAuth();
-  const demoUI = import.meta.env.VITE_BOOKING_DEMO === "true";
+  const demoUI = import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === "true";
   const { search } = useLocation();
   const demoId = demoUI ? new URLSearchParams(search).get("as") || "" : "";
   if (!currentUser && !demoUI) return <Link to="/login">Đăng nhập để xem lịch</Link>;

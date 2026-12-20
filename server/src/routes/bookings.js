@@ -98,6 +98,7 @@ export function bookingRoutes(io) {
     res.json(
       await prisma.match.findMany({
         where: { ...participant, active: true },
+        omit: { mentorNotes: true },
         include: { tutor: userSummary, student: userSummary },
       }),
     );
@@ -298,7 +299,7 @@ export function bookingRoutes(io) {
     const [transactions, withdrawals, config] = await Promise.all([
       prisma.transaction.findMany({
         include: {
-          booking: { include: { match: true } },
+          booking: { include: { match: { omit: { mentorNotes: true } } } },
           payer: { select: { id: true, name: true, role: true } },
           events: true,
         },

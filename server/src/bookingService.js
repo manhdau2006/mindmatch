@@ -17,7 +17,7 @@ export const userSummary = {
   select: { id: true, name: true, role: true, weeklySchedule: true },
 };
 export const bookingInclude = {
-  match: { include: { student: userSummary, tutor: userSummary } },
+  match: { omit: { mentorNotes: true }, include: { student: userSummary, tutor: userSummary } },
   slot: true,
   transaction: {
     include: {

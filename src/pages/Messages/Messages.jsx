@@ -37,7 +37,7 @@ function partnerStatusText(partner) {
 export default function Messages() {
   const { currentUser } = useAuth();
   const { search } = useLocation();
-  const demo = import.meta.env.VITE_BOOKING_DEMO === 'true';
+  const demo = import.meta.env.DEV && import.meta.env.VITE_BOOKING_DEMO === 'true';
   const requested = new URLSearchParams(search).get('as');
   const demoId = demo || (import.meta.env.DEV && !currentUser && requested)
     ? Number(requested) || DEV_DEFAULT_USER_ID : null;

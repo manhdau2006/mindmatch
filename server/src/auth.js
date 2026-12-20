@@ -45,6 +45,10 @@ export function provisionAccount(req, res) {
   return authenticate(req, res, () => res.json({ id: req.user.id, role: req.user.role }), true);
 }
 
+export function requireFirebaseAuth(req, res, next) {
+  return authenticate(req, res, next, true);
+}
+
 export function requireAuth(req, res, next) {
   return authenticate(req, res, next, false);
 }

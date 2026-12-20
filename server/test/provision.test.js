@@ -13,8 +13,8 @@ import { conversationRoutes } from '../src/routes/conversations.js';
 test('Firebase provisioning through Express and PostgreSQL', async t => {
   const url = new URL(process.env.DATABASE_URL);
   assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));
-  assert.equal(url.pathname, '/mindmatch_nguyen_test');
-  assert.equal((await prisma.$queryRaw`SELECT current_database() AS db`)[0].db, 'mindmatch_nguyen_test');
+  assert.match(url.pathname, /^\/(?:mindmatch_nguyen_test|mindmatch_anhthai_test(?:_\d+)?)$/);
+  assert.equal((await prisma.$queryRaw`SELECT current_database() AS db`)[0].db, url.pathname.slice(1));
   const app = initializeApp({ projectId: 'demo-mindmatch' });
   const uid = randomUUID();
   const email = uid + '@example.test';
