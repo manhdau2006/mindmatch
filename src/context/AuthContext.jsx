@@ -7,6 +7,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { apiFetch } from '../lib/chatApi';
 import { auth, db } from '../lib/firebase';
 
 const AuthContext = createContext(null);
@@ -93,8 +94,12 @@ export const AuthProvider = ({ children }) => {
 
     let active = true;
     const unsubscribe = onSnapshot(
-      doc(db, 'users', uid),
-      (snapshot) => active && setProfile({ uid, data: snapshot.data() ?? null, error: null }),
+      doc(db, 'users', uid), { includeMetadataChanges: true },
+      (snapshot) => {
+        if (active && !snapshot.metadata?.hasPendingWrites) {
+          setProfile({ uid, data: snapshot.data() ?? null, error: null });
+        }
+      },
       (error) => active && setProfile({ uid, data: null, error }),
     );
     return () => {
@@ -103,9 +108,35 @@ export const AuthProvider = ({ children }) => {
     };
   }, [uid, profileAttempt]);
 
+  const [sync, setSync] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const user = session.currentUser;
+  const ready = uid && profile?.uid === uid && profile.data?.onboardingComplete === true;
+  useEffect(() => {
+    if (!ready || import.meta.env.VITE_BOOKING_DEMO === 'true') {
+      setSync(null);
+      return;
+    }
+    const controller = new AbortController();
+    const finish = error => {
+      if (!controller.signal.aborted) setSync({ user, profile, error });
+    };
+    apiFetch('/api/auth/provision', {
+      method: 'POST', auth: { getToken: () => user.getIdToken() }, signal: controller.signal,
+    }).then(() => finish(null), finish);
+    return () => controller.abort();
+  }, [ready, profile, user, attempt]);
+
+  const synced = sync?.user === user && sync?.profile === profile;
   return (
     <AuthContext.Provider value={{
       ...session,
+      provisioning: Boolean(ready && !synced),
+      provisionError: synced ? sync.error : null,
+      retryProvision: () => {
+        setSync(null);
+        setAttempt(value => value + 1);
+      },
       loading,
       userProfile: uid && profile?.uid === uid ? profile.data : null,
       profileLoading: Boolean(uid && profile?.uid !== uid),

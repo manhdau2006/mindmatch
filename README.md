@@ -88,13 +88,17 @@ Sao chép `.env.example` thành `.env`, điền cấu hình ứng dụng web, đ
 
 Để duyệt gia sư, tài khoản Admin cần email đã xác thực và [Firebase custom claim `admin: true`](https://firebase.google.com/docs/auth/admin/custom-claims). Sau khi được cấp quyền, Admin đăng nhập lại rồi mở `/admin/tutors`.
 
-Đặt lịch, thanh toán và chat dùng API của `server/`. Trong chế độ xác thực Firebase thật, backend tiếp tục tra tài khoản PostgreSQL qua `User.firebaseUid`. Thiết lập server và liên kết tài khoản theo [README_CONG.md](README_CONG.md) và [server/README.md](server/README.md). Chế độ demo của các module này tiếp tục dùng `VITE_BOOKING_DEMO` và `VITE_API_URL`.
+### Đồng bộ tài khoản PostgreSQL
 
-### Công việc tích hợp riêng cho PostgreSQL
+Sau khi email được xác minh và hồ sơ đã lưu, frontend gọi `POST /api/auth/provision` bằng Firebase ID token. Booking và Chat chờ đồng bộ thành công. Mỗi yêu cầu REST có xác thực và mỗi lần kết nối Socket.IO đều kiểm tra lại token, trạng thái thu hồi và hồ sơ Firestore qua Firebase Admin. Mỗi lần kiểm tra đọc một hồ sơ và thêm một đơn với mentor. Nếu Firestore lỗi, backend từ chối truy cập tạm thời (503).
 
-Đăng ký Firebase chỉ tạo tài khoản Auth và hồ sơ Firestore sau khi hoàn tất onboarding. Booking và Chat cần liên kết User.firebaseUid hiện có. Tài khoản chưa liên kết sẽ nhận HTTP 403. Xem hướng dẫn liên kết thủ công trong [README_CONG.md](README_CONG.md).
+Backend dùng `User.firebaseUid` làm khóa duy nhất, khóa giao dịch PostgreSQL theo UID khi đồng bộ và giữ nguyên ID số của tài khoản cũ. Tên lấy từ `users/{uid}`, email lấy từ token đã xác minh và chuyển thành chữ thường. Nếu email thuộc tài khoản khác, API trả 409. Chỉ dùng [lệnh liên kết thủ công](README_CONG.md#tích-hợp-với-các-module-của-nhóm) sau khi xác minh độc lập quyền sở hữu cả hai tài khoản. Không dùng email trùng làm bằng chứng.
 
-Việc tự động tạo hoặc liên kết User trong PostgreSQL và đồng bộ quyền gia sư là công việc backend riêng. Backend cần xác minh danh tính, xử lý liên kết trùng và kiểm tra phê duyệt trước khi cấp quyền. Việc chọn vai trò hoặc được duyệt trên Firestore không tự cấp quyền đặt lịch.
+Mentee và mentor chưa được duyệt nhận quyền `student`. Mentor chỉ nhận quyền `tutor` khi `tutorApplications/{uid}` có trạng thái `approved`, thời điểm duyệt và UID người duyệt khác chủ hồ sơ. Cần bảo đảm [quy tắc Firestore](firestore.rules) bảo vệ việc duyệt và kiểm tra nguồn gốc đơn cũ trước khi bật tính năng. Quyền cập nhật ở lần xác thực tiếp theo. Quyền `admin` PostgreSQL chỉ được giữ lại trên tài khoản đã liên kết, độc lập với custom claim dùng để duyệt đơn. Tài khoản bị khóa hoặc chưa hoàn tất hồ sơ nhận 403.
+
+Không cần migration mới. Dùng schema hiện có và cấu hình [server](server/README.md) với `AUTH_MODE=token`, `FIREBASE_PROJECT_ID` cùng dự án frontend và Firebase Admin có quyền đọc Auth và Firestore. Đặt `VITE_BOOKING_DEMO=false` và `VITE_API_URL` trỏ tới server. Khi dùng emulator cục bộ, đặt cả `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` và `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` trên server, `FIREBASE_PROJECT_ID=demo-mindmatch` và `VITE_USE_FIREBASE_EMULATORS=true`. Không đặt biến emulator ở production. Demo riêng vẫn dùng `AUTH_MODE=dev` và `VITE_BOOKING_DEMO=true`.
+
+Trong thư mục `server`, đặt `DATABASE_URL` trỏ đến PostgreSQL local riêng `mindmatch_nguyen_test`, chạy `npx prisma migrate deploy`, `npm run test:provision` và `npm run test:booking`. Các bài kiểm thử này dùng dữ liệu Firebase giả lập.
 
 ### Kiểm thử tài khoản
 

@@ -93,7 +93,7 @@ test('verified claims, administrator access and profile isolation across sign-in
   const { Routes, Route } = await import('react-router-dom');
   const listeners = new Map();
   const fixture = globalThis.accountFixture = {
-    listen(uid, callback) {
+    listen(uid, options, callback) {
       listeners.set(uid, callback);
       return () => listeners.delete(uid);
     },
@@ -134,7 +134,7 @@ test('verified claims, administrator access and profile isolation across sign-in
     }],
   });
   let root, session;
-  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  globalThis.window = { location: { protocol: 'http:', hostname: 'localhost' }, addEventListener() {}, removeEventListener() {} };
   t.after(async () => {
     act(() => root?.unmount());
     await server.close();
@@ -203,7 +203,31 @@ test('verified claims, administrator access and profile isolation across sign-in
   assert.equal(session.userProfile.fullName, 'Bob');
   assert.equal(session.isAdmin, false);
   assert.doesNotMatch(html(), /PRIVATE REVIEW/);
+  let calls = 0, complete, signal;
+  bob.getIdToken = async () => 'bob-token';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(url.endsWith('/api/auth/provision'));
+    assert.equal(options.headers.Authorization, 'Bearer bob-token');
+    calls++;
+    if (calls === 3) {
+      signal = options.signal;
+      return new Promise(resolve => { complete = resolve; });
+    }
+    return calls === 1 ? Response.json({ error: 'Conflict' }, { status: 409 }) : Response.json({ id: 7 });
+  });
+  await act(async () => listeners.get('bob')({ data: () => ({ onboardingComplete: true }) }));
+  assert.equal(session.provisionError.message, 'Conflict');
+  await act(async () => session.retryProvision());
+  assert.equal(calls, 2);
+  assert.equal(session.provisioning, false);
+  assert.equal(session.provisionError, null);
+  await act(async () => listeners.get('bob')({ data: () => ({ onboardingComplete: true }) }));
+  assert.equal(session.provisioning, true);
   await act(async () => { await session.logout(); });
+  assert.equal(signal.aborted, true);
+  await act(async () => complete(Response.json({ error: 'Late' }, { status: 409 })));
+  assert.equal(session.provisionError, null);
+  assert.equal(session.provisioning, false);
   assert.equal(session.userProfile, null);
   assert.equal(listeners.size, 0);
   assert.match(html(), /SIGNED OUT/);

@@ -41,13 +41,17 @@ function SessionRecovery({ error, logout }) {
   );
 }
 
-export default function RequireAccount({ verified = true, profile = false, loadProfile = profile, admin = false }) {
+export default function RequireAccount({ verified = true, backend = false, profile = backend, loadProfile = profile, admin = false }) {
   const location = useLocation();
   const session = useAuth();
   const { currentUser, emailVerified, isAdmin, userProfile, profileLoading, profileError, retryProfile } = session;
   const from = location.pathname === '/verify-email'
     ? location.state?.from
     : location.pathname;
+
+  if (backend && (import.meta.env.VITE_BOOKING_DEMO === 'true' ||
+      (import.meta.env.DEV && !currentUser && location.pathname === '/messages' &&
+        new URLSearchParams(location.search).get('as')))) return <Outlet />;
 
   if (!currentUser) return <Navigate to="/login" state={{ from }} replace />;
 
@@ -82,5 +86,15 @@ export default function RequireAccount({ verified = true, profile = false, loadP
     return <Navigate to="/onboarding" replace />;
   }
 
+  if (backend && session.provisioning) return <AccountLayout title="Đang đồng bộ tài khoản" />;
+  if (backend && session.provisionError) {
+    return (
+      <AccountLayout title="Không thể đồng bộ tài khoản">
+        <AccountNotice error>{session.provisionError.message}</AccountNotice>
+        <button className="account-button" onClick={session.retryProvision}>Thử lại</button>
+        <Link className="account-button-secondary" to="/profile">Về hồ sơ</Link>
+      </AccountLayout>
+    );
+  }
   return <Outlet />;
 }

@@ -4,7 +4,7 @@ import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
 
-import { socketAuth, AUTH_MODE } from './src/auth.js';
+import { socketAuth, AUTH_MODE, provisionAccount } from './src/auth.js';
 import { joinRooms, registerChatHandlers } from './src/chat.js';
 import { conversationRoutes } from './src/routes/conversations.js';
 import { bookingRoutes } from './src/routes/bookings.js';
@@ -29,6 +29,7 @@ io.use(joinRooms);
 registerChatHandlers(io);
 
 app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
+app.post('/api/auth/provision', provisionAccount);
 app.use('/api/conversations', conversationRoutes(io));
 app.use('/api/bookings', bookingRoutes(io));
 const expiryWorker = setInterval(() => expireHolds().catch(error => console.error('Expiry worker', error.message)), 15000);
@@ -40,6 +41,6 @@ app.use((err, req, res, next) => {
 });
 
 // 0.0.0.0 để điện thoại / máy ảo Android trong cùng mạng gọi được
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.MINDMATCH_BIND_HOST || '0.0.0.0', () => {
   console.log(`🚀 Server chạy tại http://localhost:${PORT} (AUTH_MODE=${AUTH_MODE})`);
 });

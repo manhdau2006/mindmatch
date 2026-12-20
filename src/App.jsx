@@ -161,7 +161,10 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/bookings" element={<BookingPayment />} />
+        <Route element={<RequireAccount backend />}>
+          <Route path="/bookings" element={<BookingPayment />} />
+          <Route path="/messages" element={<Messages />} />
+        </Route>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route element={<RequireAccount verified={false} />}>
@@ -176,7 +179,6 @@ export default function App() {
         <Route path="/matcher" element={<Matcher />} />
         <Route path="/my-mentees" element={<MyMentees />} />
         <Route path="/sessions" element={<Sessions />} />
-        <Route path="/messages" element={<Messages />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route element={<RequireAccount profile />}>
           <Route path="/profile" element={<Profile />} />

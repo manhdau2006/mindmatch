@@ -287,7 +287,7 @@ Thanh toán nhận lớp đã kiểm thử bằng **mô phỏng local**. Kiểm 
 
 ## Tích hợp với các module của nhóm
 
-Module Match cần tạo/cập nhật `Match` active bằng cùng ID PostgreSQL của hai user. Nhóm xác thực cần provisioning `User` backend, role và ánh xạ Firebase UID. Khi cần nối tài khoản có sẵn, chạy lệnh sau trong `server` với `DATABASE_URL` đã cấu hình.
+Module Match cần tạo/cập nhật `Match` active bằng cùng ID PostgreSQL của hai user. Backend tự đồng bộ theo [Firebase UID](README.md#đồng-bộ-tài-khoản-postgresql). Chỉ sau khi xác minh quyền sở hữu cả hai tài khoản và kiểm tra quyền PostgreSQL, để nối tài khoản chưa có UID, chạy lệnh sau trong `server` với `DATABASE_URL` đã cấu hình.
 
 ```powershell
 node prisma/link-firebase.js 'email-user-backend' 'firebase-uid'
