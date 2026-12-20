@@ -11,7 +11,9 @@ import {
   Layers
 } from 'lucide-react';
 
-// Import đồng loạt 16 trang từ thư mục src/pages
+import RequireAccount from './components/RequireAccount';
+import { useAuth } from './context/AuthContext';
+import AdminTutorReview from './pages/AdminTutorReview';
 import BottomNav from './components/BottomNavigation';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -50,6 +52,7 @@ const APP_ROUTES = [
   { path: '/resources', label: 'Resources', name: 'Thư viện tài nguyên', group: 'Content' },
   { path: '/settings', label: 'Settings', name: 'Cài đặt bảo mật & tùy chọn', group: 'Account' },
   { path: '/help', label: 'Help & FAQ', name: 'Trợ giúp & Hỗ trợ', group: 'Support' },
+  { path: '/admin/tutors', label: 'Tutor Review', name: 'Duyệt hồ sơ gia sư', group: 'Admin' },
 ];
 
 // Component hiển thị khi không tìm thấy trang (404 Not Found)
@@ -79,20 +82,22 @@ function NotFoundPage() {
   );
 }
 
-// Floating Quick Navigation Menu để chuyển đổi nhanh giữa 16 trang
+// Menu chuyển trang nhanh
 function QuickNavWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { isAdmin, emailVerified } = useAuth();
+  const routes = APP_ROUTES.filter((route) => route.group !== 'Admin' || (isAdmin && emailVerified));
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div className="fixed bottom-20 right-5 z-50">
       {/* Menu popup */}
       {isOpen && (
         <div className="mb-3 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-400" />
-              <span className="text-sm font-bold">Quick Navigator (16 Pages)</span>
+              <span className="text-sm font-bold">Chuyển trang nhanh</span>
             </div>
             <button
               onClick={() => setIsOpen(false)}
@@ -105,11 +110,11 @@ function QuickNavWidget() {
 
           <div className="p-2 border-b border-slate-100 bg-slate-50 text-xs text-slate-500 flex items-center justify-between">
             <span>Đang ở: <strong className="text-indigo-600 font-mono">{location.pathname}</strong></span>
-            <span className="text-slate-400">{APP_ROUTES.length} routes</span>
+            <span className="text-slate-400">{routes.length} trang</span>
           </div>
 
           <div className="overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
-            {APP_ROUTES.map((route) => {
+            {routes.map((route) => {
               const isActive = location.pathname === route.path;
               return (
                 <Link
@@ -145,7 +150,7 @@ function QuickNavWidget() {
         title="Nhấn để mở thanh chuyển trang nhanh"
       >
         <Compass className={`w-4 h-4 text-indigo-400 transition-transform ${isOpen ? 'rotate-90' : 'group-hover:rotate-45'}`} />
-        <span>Menu 16 Trang</span>
+        <span>Chuyển trang</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
     </div>
@@ -155,24 +160,36 @@ function QuickNavWidget() {
 export default function App() {
   return (
     <>
-      {/* Định tuyến tập trung toàn bộ 16 trang của hệ thống Mindmatch */}
       <Routes>
-        <Route path="/bookings" element={<BookingPayment />} />
+        <Route element={<RequireAccount backend />}>
+          <Route path="/bookings" element={<BookingPayment />} />
+          <Route path="/messages" element={<Messages />} />
+        </Route>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/verify-email" element={<EmailVerification />} />
-        <Route path="/onboarding" element={<Onboarding />} />
+        <Route element={<RequireAccount verified={false} />}>
+          <Route path="/verify-email" element={<EmailVerification />} />
+        </Route>
+        <Route element={<RequireAccount loadProfile />}>
+          <Route path="/onboarding" element={<Onboarding />} />
+        </Route>
         <Route path="/preferences" element={<MenteePreferences />} />
         <Route path="/availability" element={<Availability />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/matcher" element={<Matcher />} />
         <Route path="/my-mentees" element={<MyMentees />} />
         <Route path="/sessions" element={<Sessions />} />
-        <Route path="/messages" element={<Messages />} />
         <Route path="/notifications" element={<Notifications />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route element={<RequireAccount profile />}>
+          <Route path="/profile" element={<Profile />} />
+        </Route>
         <Route path="/resources" element={<Resources />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route element={<RequireAccount />}>
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+        <Route element={<RequireAccount admin />}>
+          <Route path="/admin/tutors" element={<AdminTutorReview />} />
+        </Route>
         <Route path="/help" element={<Help />} />
 
         {/* Route fallback cho các đường dẫn không hợp lệ */}

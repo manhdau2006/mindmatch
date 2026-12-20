@@ -1,7 +1,7 @@
 import { getUser, toId } from './store.js';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { prisma } from './db.js';
+import { AuthError, provision } from './provision.js';
 
 // dev: client gửi thẳng userId (header `x-user-id` / socket auth `{ userId }`) để test.
 // token: xác minh Firebase ID token và tra ánh xạ User.firebaseUid.
@@ -9,41 +9,51 @@ export const AUTH_MODE = process.env.AUTH_MODE === 'dev' &&
   [undefined, 'development', 'test'].includes(process.env.NODE_ENV) ? 'dev' : 'token';
 
 async function verifyToken(token) {
+  const { FIREBASE_AUTH_EMULATOR_HOST, FIRESTORE_EMULATOR_HOST, NODE_ENV } = process.env;
+  if ((FIREBASE_AUTH_EMULATOR_HOST || FIRESTORE_EMULATOR_HOST) &&
+      (NODE_ENV === 'production' || !FIREBASE_AUTH_EMULATOR_HOST || !FIRESTORE_EMULATOR_HOST)) {
+    throw new AuthError('Cấu hình Firebase Emulator không hợp lệ', 503);
+  }
   if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
-  const decoded = await getAuth().verifyIdToken(token, true);
-  const mapped = await prisma.user.findUnique({ where: { firebaseUid: decoded.uid } });
-  if (!mapped) throw new AuthError('Firebase UID chưa được ánh xạ sang User của backend', 403);
-  return mapped.id;
-}
-
-class AuthError extends Error {
-  constructor(message, status = 401) {
-    super(message);
-    this.status = status;
+  try {
+    return await getAuth().verifyIdToken(token, true);
+  } catch {
+    throw new AuthError('Phiên đăng nhập không hợp lệ');
   }
 }
 
-async function resolveUser({ token, devUserId }) {
-  let rawId;
-  if (AUTH_MODE !== 'dev' || token || !devUserId) {
-    if (!token) throw new AuthError('Chưa đăng nhập');
-    rawId = await verifyToken(token);
-  } else {
-    rawId = devUserId;
+async function resolveUser({ token, devUserId, tokenOnly = false }) {
+  if (token) {
+    const claims = await verifyToken(token);
+    try {
+      return await provision(claims);
+    } catch (error) {
+      if (error instanceof AuthError) throw error;
+      console.error('Identity sync failed', error.code);
+      throw new AuthError('Không thể đồng bộ tài khoản', 503);
+    }
   }
-
-  const id = toId(rawId);
+  if (tokenOnly || AUTH_MODE !== 'dev' || !devUserId) throw new AuthError('Chưa đăng nhập');
+  const id = toId(devUserId);
   const user = id && (await getUser(id));
   if (!user) throw new AuthError('Tài khoản không tồn tại');
   if (user.isBanned) throw new AuthError('Tài khoản đã bị khoá', 403);
   return user;
 }
 
-export async function requireAuth(req, res, next) {
+export function provisionAccount(req, res) {
+  return authenticate(req, res, () => res.json({ id: req.user.id, role: req.user.role }), true);
+}
+
+export function requireAuth(req, res, next) {
+  return authenticate(req, res, next, false);
+}
+
+async function authenticate(req, res, next, tokenOnly) {
   try {
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-    req.user = await resolveUser({ token, devUserId: req.headers['x-user-id'] });
+    req.user = await resolveUser({ token, tokenOnly, devUserId: req.headers['x-user-id'] });
     req.userId = req.user.id;
     next();
   } catch (err) {

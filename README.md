@@ -60,3 +60,52 @@ mindmatch/
         ├── Resources.jsx         # Kho tài liệu, tài nguyên học tập và tham khảo
         ├── Sessions.jsx          # Quản lý các buổi hẹn, phiên cố vấn (lịch hẹn sắp tới, lịch sử gặp)
         └── Settings.jsx          # Thiết lập cấu hình tài khoản cá nhân và tùy chọn hệ thống
+
+## Tài khoản và duyệt hồ sơ gia sư
+
+Người dùng đăng ký tại `/login`, xác thực email và chọn **Học viên** hoặc **Gia sư** ở `/onboarding`. Gia sư chọn **Lưu và gửi duyệt** tại `/profile`. Admin xem hồ sơ tại `/admin/tutors`, rồi duyệt hoặc từ chối kèm lý do. Gia sư xem kết quả và có thể sửa rồi gửi lại hồ sơ bị từ chối.
+
+### Chạy thử với Firebase Emulator
+
+Từ thư mục chứa `package.json`, cài các gói bằng `npm ci`. Sau đó chạy Emulator trong một terminal.
+
+```powershell
+npx --yes firebase-tools emulators:start --only auth,firestore --project demo-mindmatch
+```
+
+Trong terminal PowerShell thứ hai, chạy giao diện.
+
+```powershell
+$env:VITE_USE_FIREBASE_EMULATORS = 'true'
+npm run dev
+```
+
+Mở `/login` tại địa chỉ Vite in ra. Sau khi đăng ký, mở liên kết xác thực được in trong terminal Firebase Emulator, rồi chọn **Tôi đã xác thực** trên Mind Match.
+
+### Dùng Firebase của nhóm
+
+Sao chép `.env.example` thành `.env`, điền cấu hình ứng dụng web, đặt `VITE_USE_FIREBASE_EMULATORS=false` và bật **Email/Password** trong Firebase Authentication. Tạo Cloud Firestore rồi triển khai [quy tắc Firestore](firestore.rules) cùng phiên bản ứng dụng có luồng xác thực mới. Nếu dự án Firebase đã có quy tắc, gộp phần `users` và `tutorApplications` trước khi triển khai.
+
+Để duyệt gia sư, tài khoản Admin cần email đã xác thực và [Firebase custom claim `admin: true`](https://firebase.google.com/docs/auth/admin/custom-claims). Sau khi được cấp quyền, Admin đăng nhập lại rồi mở `/admin/tutors`.
+
+### Đồng bộ tài khoản PostgreSQL
+
+Sau khi email được xác minh và hồ sơ đã lưu, frontend gọi `POST /api/auth/provision` bằng Firebase ID token. Booking và Chat chờ đồng bộ thành công. Mỗi yêu cầu REST có xác thực và mỗi lần kết nối Socket.IO đều kiểm tra lại token, trạng thái thu hồi và hồ sơ Firestore qua Firebase Admin. Mỗi lần kiểm tra đọc một hồ sơ và thêm một đơn với mentor. Nếu Firestore lỗi, backend từ chối truy cập tạm thời (503).
+
+Backend dùng `User.firebaseUid` làm khóa duy nhất, khóa giao dịch PostgreSQL theo UID khi đồng bộ và giữ nguyên ID số của tài khoản cũ. Tên lấy từ `users/{uid}`, email lấy từ token đã xác minh và chuyển thành chữ thường. Nếu email thuộc tài khoản khác, API trả 409. Chỉ dùng [lệnh liên kết thủ công](README_CONG.md#tích-hợp-với-các-module-của-nhóm) sau khi xác minh độc lập quyền sở hữu cả hai tài khoản. Không dùng email trùng làm bằng chứng.
+
+Mentee và mentor chưa được duyệt nhận quyền `student`. Mentor chỉ nhận quyền `tutor` khi `tutorApplications/{uid}` có trạng thái `approved`, thời điểm duyệt và UID người duyệt khác chủ hồ sơ. Cần bảo đảm [quy tắc Firestore](firestore.rules) bảo vệ việc duyệt và kiểm tra nguồn gốc đơn cũ trước khi bật tính năng. Quyền cập nhật ở lần xác thực tiếp theo. Quyền `admin` PostgreSQL chỉ được giữ lại trên tài khoản đã liên kết, độc lập với custom claim dùng để duyệt đơn. Tài khoản bị khóa hoặc chưa hoàn tất hồ sơ nhận 403.
+
+Không cần migration mới. Dùng schema hiện có và cấu hình [server](server/README.md) với `AUTH_MODE=token`, `FIREBASE_PROJECT_ID` cùng dự án frontend và Firebase Admin có quyền đọc Auth và Firestore. Đặt `VITE_BOOKING_DEMO=false` và `VITE_API_URL` trỏ tới server. Khi dùng emulator cục bộ, đặt cả `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` và `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` trên server, `FIREBASE_PROJECT_ID=demo-mindmatch` và `VITE_USE_FIREBASE_EMULATORS=true`. Không đặt biến emulator ở production. Demo riêng vẫn dùng `AUTH_MODE=dev` và `VITE_BOOKING_DEMO=true`.
+
+Trong thư mục `server`, đặt `DATABASE_URL` trỏ đến PostgreSQL local riêng `mindmatch_nguyen_test`, chạy `npx prisma migrate deploy`, `npm run test:provision` và `npm run test:booking`. Các bài kiểm thử này dùng dữ liệu Firebase giả lập.
+
+### Kiểm thử tài khoản
+
+Chạy `npm run test:identity` để kiểm tra phiên đăng nhập, chuyển tài khoản và chế độ demo. Để kiểm tra quyền Firestore, khởi động Emulator với quy tắc trong dự án theo hướng dẫn ở trên. Trong terminal khác, chạy lệnh sau trên macOS hoặc Linux.
+
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node --test test/firestore.test.js
+```
+
+Bộ kiểm thử dùng tài khoản giả lập và dữ liệu riêng với ID ngẫu nhiên trong dự án cục bộ `demo-mindmatch`.

@@ -5,6 +5,7 @@ import { LayoutDashboard, Construction } from 'lucide-react';
 export default function PagePlaceholder({
   title,
   route,
+  action,
   icon: Icon = Construction,
 }) {
   return (
@@ -45,6 +46,7 @@ export default function PagePlaceholder({
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {title} đang được phát triển
           </h1>
+          {action && <div className="mt-6">{action}</div>}
         </div>
       </main>
 

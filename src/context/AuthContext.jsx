@@ -2,113 +2,153 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  getIdTokenResult,
+  onIdTokenChanged,
   signOut,
-  onAuthStateChanged,
-  updateProfile,
 } from 'firebase/auth';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { apiFetch } from '../lib/chatApi';
 import { auth, db } from '../lib/firebase';
 
 const AuthContext = createContext(null);
+const invalidSessionCodes = new Set([
+  'auth/invalid-user-token',
+  'auth/user-token-expired',
+  'auth/user-disabled',
+  'auth/user-not-found',
+]);
+const signedOut = {
+  currentUser: null,
+  emailVerified: false,
+  isAdmin: false,
+  checkingSession: false,
+  authError: null,
+};
 
 export const AuthProvider = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [userProfile, setUserProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(signedOut);
+  const [loading, setLoading] = useState(Boolean(auth));
+  const [profile, setProfile] = useState(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
 
-  // Lắng nghe thay đổi trạng thái xác thực từ Firebase Auth
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
-      setUserProfile(null);
+    if (!auth) return;
 
-      if (user) {
-        try {
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDocSnap = await getDoc(userDocRef);
+    let latest = 0;
+    const unsubscribe = onIdTokenChanged(auth, async (user) => {
+      const request = ++latest;
 
-          if (auth.currentUser !== user) return;
-          if (userDocSnap.exists()) {
-            setUserProfile(userDocSnap.data());
-          } else {
-            setUserProfile(null);
-          }
-        } catch (error) {
-          if (auth.currentUser !== user) return;
-          console.error('Lỗi khi tải hồ sơ người dùng từ Firestore:', error);
-          setUserProfile(null);
-        }
-      } else {
-        setUserProfile(null);
+      if (!user) {
+        setSession(signedOut);
+        setLoading(false);
+        return;
       }
 
-      setLoading(false);
+      setSession((previous) =>
+        previous.currentUser === user
+          ? (previous.isAdmin ? { ...previous, checkingSession: true, isAdmin: false } : previous)
+          : { ...signedOut, currentUser: user, checkingSession: true },
+      );
+
+      try {
+        const { claims } = await getIdTokenResult(user);
+        if (latest !== request) return;
+        setSession({
+          currentUser: user,
+          emailVerified: claims.email_verified === true,
+          isAdmin: claims.email_verified === true && claims.admin === true,
+          checkingSession: false,
+          authError: null,
+        });
+      } catch (error) {
+        if (latest !== request) return;
+
+        if (auth.currentUser === user && invalidSessionCodes.has(error.code)) {
+          try {
+            await signOut(auth);
+            return;
+          } catch {
+            if (latest !== request) return;
+          }
+        }
+
+        setSession({ ...signedOut, currentUser: user, authError: error });
+      } finally {
+        if (latest === request) setLoading(false);
+      }
     });
 
-    return () => unsubscribe();
+    return () => {
+      latest++;
+      unsubscribe();
+    };
   }, []);
 
-  // Đăng nhập bằng Email và Password
-  const login = async (email, password) => {
-    return await signInWithEmailAndPassword(auth, email, password);
-  };
+  const uid = session.emailVerified ? session.currentUser.uid : null;
 
-  // Đăng ký tài khoản mới và lưu thông tin hồ sơ vào Firestore
-  const register = async (email, password, additionalData = {}) => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    const role = additionalData.role === 'mentor' ? 'mentor' : 'mentee';
-    const profileData = {
-      uid: user.uid,
-      email: user.email,
-      fullName: additionalData.fullName || '',
-      role: role,
-      skills: Array.isArray(additionalData.skills) ? additionalData.skills : [],
-      bio: additionalData.bio || '',
-      avatar: additionalData.avatar || '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-
-    // Cập nhật displayName và photoURL trên Firebase Auth nếu có
-    if (additionalData.fullName || additionalData.avatar) {
-      await updateProfile(user, {
-        displayName: additionalData.fullName || user.displayName,
-        photoURL: additionalData.avatar || user.photoURL,
-      });
+  useEffect(() => {
+    if (!uid) {
+      setProfile(null);
+      return;
     }
 
-    // Lưu bản ghi vào collection 'users' trên Firestore
-    await setDoc(doc(db, 'users', user.uid), profileData);
-    if (auth.currentUser === user) setUserProfile(profileData);
+    let active = true;
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', uid), { includeMetadataChanges: true },
+      (snapshot) => {
+        if (active && !snapshot.metadata?.hasPendingWrites) {
+          setProfile({ uid, data: snapshot.data() ?? null, error: null });
+        }
+      },
+      (error) => active && setProfile({ uid, data: null, error }),
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [uid, profileAttempt]);
 
-    return userCredential;
-  };
+  const [sync, setSync] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const user = session.currentUser;
+  const ready = uid && profile?.uid === uid && profile.data?.onboardingComplete === true;
+  useEffect(() => {
+    if (!ready || import.meta.env.VITE_BOOKING_DEMO === 'true') {
+      setSync(null);
+      return;
+    }
+    const controller = new AbortController();
+    const finish = error => {
+      if (!controller.signal.aborted) setSync({ user, profile, error });
+    };
+    apiFetch('/api/auth/provision', {
+      method: 'POST', auth: { getToken: () => user.getIdToken() }, signal: controller.signal,
+    }).then(() => finish(null), finish);
+    return () => controller.abort();
+  }, [ready, profile, user, attempt]);
 
-  // Đăng xuất khỏi hệ thống
-  const logout = async () => {
-    await signOut(auth);
-    setCurrentUser(null);
-    setUserProfile(null);
-  };
-
-  const value = {
-    currentUser,
-    userProfile,
-    loading,
-    login,
-    register,
-    logout,
-  };
-
+  const synced = sync?.user === user && sync?.profile === profile;
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{
+      ...session,
+      provisioning: Boolean(ready && !synced),
+      provisionError: synced ? sync.error : null,
+      retryProvision: () => {
+        setSync(null);
+        setAttempt(value => value + 1);
+      },
+      loading,
+      userProfile: uid && profile?.uid === uid ? profile.data : null,
+      profileLoading: Boolean(uid && profile?.uid !== uid),
+      profileError: uid && profile?.uid === uid ? profile.error : null,
+      retryProfile: () => {
+        setProfile(null);
+        setProfileAttempt((attempt) => attempt + 1);
+      },
+      login: (email, password) => signInWithEmailAndPassword(auth, email, password),
+      register: (email, password) => createUserWithEmailAndPassword(auth, email, password),
+      logout: () => signOut(auth),
+    }}>
       {loading ? (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="flex flex-col items-center gap-3">
