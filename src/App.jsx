@@ -14,6 +14,7 @@ import {
 import RequireAccount from './components/RequireAccount';
 import { useAuth } from './context/AuthContext';
 import AdminTutorReview from './pages/AdminTutorReview';
+import AdminReports from './pages/AdminReports';
 import BottomNav from './components/BottomNavigation';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -51,8 +52,9 @@ const APP_ROUTES = [
   { path: '/profile', label: 'Profile', name: 'Hồ sơ người dùng', group: 'Account' },
   { path: '/resources', label: 'Resources', name: 'Thư viện tài nguyên', group: 'Content' },
   { path: '/settings', label: 'Settings', name: 'Cài đặt bảo mật & tùy chọn', group: 'Account' },
+  { path: '/admin/tutors', label: 'Admin Tutors', name: 'Duyệt hồ sơ gia sư', group: 'Admin' },
+  { path: '/admin/reports', label: 'Admin Reports', name: 'Khiếu nại & Cấm tài khoản', group: 'Admin' },
   { path: '/help', label: 'Help & FAQ', name: 'Trợ giúp & Hỗ trợ', group: 'Support' },
-  { path: '/admin/tutors', label: 'Tutor Review', name: 'Duyệt hồ sơ gia sư', group: 'Admin' },
 ];
 
 // Component hiển thị khi không tìm thấy trang (404 Not Found)
@@ -189,6 +191,9 @@ export default function App() {
         </Route>
         <Route element={<RequireAccount admin />}>
           <Route path="/admin/tutors" element={<AdminTutorReview />} />
+        </Route>
+        <Route element={<RequireAccount admin backend />}>
+          <Route path="/admin/reports" element={<AdminReports />} />
         </Route>
         <Route path="/help" element={<Help />} />
 

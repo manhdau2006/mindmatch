@@ -72,6 +72,36 @@ test('frontend identity boundaries', async (t) => {
     assert.doesNotMatch(html(), /private-B|54321/);
   });
 
+  await t.test('a completed class without a transaction accepts one review and retains the draft', async t => {
+    const student = { id: 1, name: 'An', role: 'student' };
+    const booking = {
+      id: 'class-1', kind: 'recurring_class', status: 'completed', transaction: null,
+      recurrenceWeekdays: [2, 4], recurrenceStart: '2026-10-06', startTime: '19:00', endTime: '20:30',
+      match: { student, tutor: { id: 2, name: 'Tuan' } },
+    };
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      if (url.endsWith('/me')) return Response.json({ user: student });
+      if (url.endsWith('/config')) return Response.json({});
+      if (url.endsWith('/matches')) return Response.json([]);
+      if (url.endsWith('/reviews')) {
+        assert.equal(options.method, 'POST');
+        booking.review = JSON.parse(options.body);
+        return Response.json(booking.review, { status: 201 });
+      }
+      return Response.json([booking]);
+    });
+    await render(Booking, user('student'));
+    const reviewButton = () => root.root.findAllByType('button')
+      .find(button => button.children.includes('Đánh giá gia sư ★'));
+    act(() => reviewButton().props.onClick());
+    act(() => root.root.findByType('textarea').props.onChange({ target: { value: 'Helpful' } }));
+    assert.equal(root.root.findByType('textarea').props.value, 'Helpful');
+    await act(async () => root.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+    assert.deepEqual(booking.review, { bookingId: 'class-1', tutorId: 2, rating: 5, comment: 'Helpful' });
+    assert.equal(reviewButton(), undefined);
+    assert.match(html(), /Đã đánh giá/);
+  });
+
   await t.test('Chat ignores query identity for signed-in users and refreshes tokens on reconnect', async t => {
     let token = 'first';
     const requests = [];

@@ -438,7 +438,12 @@ test("Weekly availability, historical transactions and shared chat regressions",
     const headers = { Authorization: `Bearer ${marker}`, "x-user-id": String(admin.id) };
     await t.test("Chat maps verified Firebase identities for HTTP and sockets", async () => {
       const me = await fetch(production + "/api/conversations/me", { headers });
-      assert.deepEqual(await me.json(), { id: tutor.id });
+      assert.equal(me.status, 200);
+      assert.deepEqual(await me.json(), {
+       id: tutor.id,
+        role: tutor.role,
+        name: tutor.name,
+      });
       const list = await fetch(production + "/api/conversations", { headers });
       assert.ok((await list.json()).some(c => c.partner.id === student.id));
       const socket = io(production, { auth: { token: marker }, reconnection: false, timeout: 3000 });
