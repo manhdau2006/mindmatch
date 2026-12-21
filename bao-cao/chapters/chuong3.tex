@@ -1,0 +1,118 @@
+% =====================================================================
+%  CHƯƠNG 3 – TRIỂN KHAI VÀ KẾT QUẢ ĐẠT ĐƯỢC
+%  Cả nhóm: mỗi người nộp ảnh màn hình + mô tả cho phần của mình
+%  Ảnh: images/chuong3/<ten>_*.png
+%  Dưới mỗi ảnh: chức năng màn hình + API backend tương ứng
+% =====================================================================
+\chapter{Triển khai và kết quả đạt được}
+\label{chap:trienkhai}
+
+\section{Giao diện người dùng và các luồng hoạt động thực tế}
+\label{sec:giaodien}
+\todo[Linh]{1--2 câu giới thiệu: các ảnh được sắp theo đúng trình tự trải nghiệm người dùng}
+
+% ---------------------------------------------------------------------
+\subsection{Đăng ký tài khoản và duyệt KYC}
+\owner{Nguyên}
+\hinh[0.8]{chuong3/nguyen_dangky.png}{Màn hình đăng ký tài khoản}{fig:ui_dangky}
+\textbf{Chức năng:} \todo[Nguyên]{} \quad \textbf{API:} \texttt{\todo{POST /api/auth/register}}
+
+\hinh[0.8]{chuong3/nguyen_admin_kyc.png}{Màn hình Admin duyệt chứng chỉ gia sư}{fig:ui_kyc}
+\textbf{Chức năng:} \todo[Nguyên]{} \quad \textbf{API:} \texttt{\todo{}}
+
+% ---------------------------------------------------------------------
+\subsection{Quẹt thẻ và thông báo ghép đôi}
+\owner{Anh Thái}
+\hinh[0.6]{chuong3/thai_swipe.png}{Màn hình quẹt thẻ gia sư}{fig:ui_swipe}
+\textbf{Chức năng:} \todo[Anh Thái]{} \quad \textbf{API:} \texttt{\todo{}}
+
+\hinh[0.6]{chuong3/thai_its_a_match.png}{Thông báo ``It's a Match!''}{fig:ui_match}
+\textbf{Chức năng:} \todo[Anh Thái]{} \quad \textbf{API:} \texttt{\todo{}}
+
+% ---------------------------------------------------------------------
+\subsection{Chọn khung giờ rảnh}
+\owner{Mạnh}
+\hinh[0.8]{chuong3/manh_timeslot.png}{Màn hình chọn khung giờ rảnh}{fig:ui_timeslot}
+\textbf{Chức năng:} \todo[Mạnh]{} \quad \textbf{API:} \texttt{\todo{}}
+
+% ---------------------------------------------------------------------
+\subsection{Đặt lịch định kỳ và thanh toán phí nhận lớp}
+\owner{Công}
+\sloppy
+Toàn bộ luồng nằm ở trang \texttt{/bookings} (\texttt{BookingPayment.jsx}). Giao diện tự
+đổi theo vai trò của tài khoản đang đăng nhập: học viên, gia sư hoặc Admin.
+
+\hinh[0.8]{chuong3/cong_booking.png}{Màn hình học viên gửi yêu cầu lớp định kỳ}{fig:ui_booking}
+\textbf{Chức năng:} học viên chọn gia sư đã Match. Màn hình hiển thị lịch rảnh hằng tuần của
+gia sư để học viên chọn các thứ học, giờ bắt đầu và kết thúc, ngày bắt đầu và ngày kết thúc
+(có thể bỏ trống). Học viên bấm \emph{Gửi yêu cầu đặt chỗ}. Sau khi gửi, thẻ yêu cầu hiển thị
+lịch lặp, phí nhận lớp (100.000\,đ, do gia sư đóng), trạng thái \emph{Chờ gia sư} và đồng hồ
+đếm ngược đến hạn giữ lịch. Nếu lịch đã bị giữ, màn hình báo lỗi trùng lịch.\\
+\textbf{API:} \texttt{GET /api/bookings/matches}, \texttt{GET /api/bookings/config},
+\texttt{POST /api/bookings/requests}; sự kiện Socket.IO \texttt{booking\_updated}.
+
+\hinh[0.8]{chuong3/cong_payment.png}{Màn hình gia sư xử lý yêu cầu và trả phí nhận lớp}{fig:ui_payment}
+\textbf{Chức năng:} gia sư thấy các yêu cầu đến, gồm học viên, lịch học, hạn phản hồi và khoản
+\emph{Phí nhận lớp một lần · Gia sư đóng}. Gia sư chọn \emph{Từ chối} (nhập lý do) hoặc
+\emph{Thanh toán để nhận lớp}. Ở chế độ mô phỏng, gia sư chọn kết quả thành công hoặc thất bại.
+Thất bại thì yêu cầu vẫn chờ để thử lại; thành công thì cả hai tài khoản cùng thấy
+\emph{Đã xác nhận}.\\
+\textbf{API:} \texttt{GET /api/bookings}, \texttt{POST /api/bookings/:id/pay-acceptance},
+\texttt{POST /api/bookings/:id/reject}.
+
+\hinh[0.8]{chuong3/cong_admin_finance.png}{Màn hình Admin quản lý phí nhận lớp}{fig:ui_finance}
+\textbf{Chức năng:} Admin xem danh sách giao dịch (người trả, số tiền, trạng thái, các lần
+thử), tổng phí nhận lớp đã thu, và đổi mức phí cho các yêu cầu tạo sau (\emph{Lưu mức phí}).\\
+\textbf{API:} \texttt{GET /api/bookings/finance/admin}, \texttt{PATCH /api/bookings/finance/config}.
+\fussy
+
+% ---------------------------------------------------------------------
+\subsection{Chat thời gian thực và đánh giá}
+\owner{Linh}
+\hinh[0.8]{chuong3/linh_chat.png}{Khung chat thời gian thực (WebSocket)}{fig:ui_chat}
+\textbf{Chức năng:} \todo[Linh]{} \quad \textbf{Sự kiện socket / API:} \texttt{\todo{}}
+
+\hinh[0.8]{chuong3/linh_review.png}{Màn hình đánh giá 5 sao}{fig:ui_review}
+\textbf{Chức năng:} \todo[Linh]{} \quad \textbf{API:} \texttt{\todo{}}
+
+% ---------------------------------------------------------------------
+\subsection{Dashboard quản trị}
+\owner{Linh / Nguyên}
+\hinh[0.9]{chuong3/admin_dashboard.png}{Dashboard quản trị của Admin}{fig:ui_admin}
+\textbf{Chức năng:} \todo[Linh / Nguyên]{} \quad \textbf{API:} \texttt{\todo{}}
+
+% =====================================================================
+\section{Kiểm thử các kịch bản nghiệp vụ}
+\label{sec:kiemthu}
+\todo[Linh]{Môi trường kiểm thử, phương pháp (thủ công / Postman / unit test...)}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|c|p{3.6cm}|p{4.2cm}|p{3.4cm}|c|}
+\caption{Các kịch bản kiểm thử tiêu biểu}\label{tab:testcases}\\
+\hline
+\rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Các bước / Dữ liệu} & \textbf{Kết quả mong đợi} & \textbf{KQ} \\ \hline
+\endfirsthead
+\hline
+\rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Các bước / Dữ liệu} & \textbf{Kết quả mong đợi} & \textbf{KQ} \\ \hline
+\endhead
+TC01 & Đăng ký tài khoản hợp lệ            & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
+TC02 & Admin từ chối KYC                   & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
+TC03 & Hai bên cùng Like tạo Match         & \todo[Anh Thái]{} & \todo[Anh Thái]{} & \todo{} \\ \hline
+TC04 & Đặt trùng khung giờ đã có người giữ chỗ
+     & Hai học viên cùng Match một gia sư gửi đồng thời \texttt{POST /requests} cho Thứ Ba, Thứ Năm 19:00--20:00
+     & Một yêu cầu 201 \texttt{pending\_tutor}, yêu cầu còn lại 409 ``trùng lịch'' & Đạt \\ \hline
+TC05 & Giữ chỗ hết hạn chưa thanh toán
+     & Tạo yêu cầu, cho \texttt{expiresAt} trôi qua; gia sư gọi \texttt{pay-acceptance} sau hạn
+     & Booking \texttt{expired}, phí \texttt{cancelled}, lịch được giải phóng; thanh toán muộn bị 409 & Đạt \\ \hline
+TC06 & Gia sư trả phí nhận lớp thành công
+     & Gia sư gọi \texttt{pay-acceptance} \{outcome: success, attemptId mới\}; gửi lặp cùng attemptId
+     & Booking \texttt{confirmed}, giao dịch \texttt{succeeded}; đúng một sự kiện \texttt{paid}; hai bên nhận \texttt{booking\_updated} & Đạt \\ \hline
+TC07 & Thanh toán thất bại rồi thử lại
+     & \texttt{pay-acceptance} \{outcome: failure\}, sau đó thử lại với attemptId mới và success
+     & Lần đầu: giữ \texttt{pending\_tutor}, giao dịch \texttt{failed}; lần sau: \texttt{confirmed} & Đạt \\ \hline
+TC08 & Chat khi chưa Match                 & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
+TC09 & Đánh giá khi buổi học chưa hoàn thành & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
+TC10 & Admin khóa tài khoản bị báo cáo     & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
+\end{longtable}
+}

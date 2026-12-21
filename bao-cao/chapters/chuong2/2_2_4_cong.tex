@@ -1,0 +1,197 @@
+% =====================================================================
+%  2.2.4 PHÂN HỆ ĐẶT LỊCH VÀ THANH TOÁN
+%  Phụ trách: Công
+%  Ảnh: images/chuong2/cong_*.png (nguồn TikZ trong figures_src/)
+%  Mã nguồn: nhánh feature/cong-recurring-booking-payment, đã tích hợp vào develop
+% =====================================================================
+\subsection{Phân hệ Đặt lịch và Thanh toán}
+\label{subsec:thanhtoan}
+\owner{Công}
+\sloppy
+
+\subsubsection{Tổng quan chức năng}
+Phân hệ biến một cặp đã Match thành một \textbf{lớp học định kỳ đã được xác nhận}. Nhóm
+chọn mô hình \emph{gia sư trả phí nhận lớp} thay cho mô hình học viên đặt cọc từng buổi.
+Học viên không phải trả tiền trước, nên rào cản đặt lịch thấp. Gia sư trả một khoản phí
+duy nhất cho cả lớp, khoản phí này vừa thể hiện cam kết nhận lớp vừa là doanh thu của nền
+tảng. Học phí hằng tháng do hai bên tự thỏa thuận. Phân hệ gồm các chức năng:
+
+\begin{itemize}
+  \item \textbf{Học viên gửi yêu cầu lớp định kỳ:} chọn gia sư đã Match, các thứ trong tuần,
+        khung giờ (tối đa 8 giờ mỗi buổi), ngày bắt đầu và ngày kết thúc tùy chọn. Lịch chọn
+        phải nằm trong lịch rảnh hằng tuần của gia sư.
+  \item \textbf{Giữ lịch độc quyền:} yêu cầu ở trạng thái chờ giữ lịch đã chọn tối đa
+        \texttt{REQUEST\_HOLD\_HOURS} (mặc định 24 giờ), không ai khác đặt được lịch trùng.
+  \item \textbf{Gia sư phản hồi:} xem lịch, mức phí và chọn \emph{Từ chối} (kèm lý do) hoặc
+        \emph{Thanh toán để nhận lớp}. Thanh toán thất bại thì yêu cầu vẫn chờ để gia sư
+        thử lại.
+  \item \textbf{Tự hết hạn:} yêu cầu quá hạn bị chuyển sang hết hạn và giải phóng lịch.
+  \item \textbf{Admin quản lý tài chính:} xem toàn bộ giao dịch, người trả, tổng phí đã thu
+        và đổi mức phí nhận lớp.
+  \item \textbf{Cập nhật thời gian thực:} sau mỗi thay đổi, server phát sự kiện Socket.IO
+        \texttt{booking\_updated} tới phòng riêng của học viên và gia sư. Giao diện có thêm
+        polling 10 giây làm dự phòng.
+\end{itemize}
+
+Bảng~\ref{tab:api_booking} tóm tắt các API chính, đặt dưới tiền tố \texttt{/api/bookings}.
+Mọi API đều đi qua middleware xác thực. Vai trò được lấy từ cơ sở dữ liệu backend, không
+tin vào dữ liệu client gửi lên.
+
+\begin{table}[H]
+\centering
+\caption{Các API chính của phân hệ Đặt lịch và Thanh toán}
+\label{tab:api_booking}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{|l|>{\ttfamily}l|l|X|}
+\hline
+\rowcolor{gray!20}\textbf{Method} & \normalfont\textbf{Đường dẫn} & \textbf{Quyền} & \textbf{Chức năng} \\ \hline
+GET   & /matches            & HV, GS  & Danh sách Match đang hoạt động kèm lịch tuần hai bên \\ \hline
+GET/PUT & /schedule         & HV, GS  & Xem / lưu lịch tuần của mình \\ \hline
+GET   & /config             & Tất cả  & Mức phí hiện tại, thời hạn giữ lịch, người trả \\ \hline
+GET   & /                   & Tất cả  & Yêu cầu của mình (Admin xem toàn bộ); xử lý hết hạn trước khi đọc \\ \hline
+POST  & /requests           & HV      & Gửi yêu cầu lớp định kỳ; trả 201 hoặc 409 nếu trùng \\ \hline
+POST  & /:id/reject         & GS nhận & Từ chối, \texttt{reason} tùy chọn \\ \hline
+POST  & /:id/pay-acceptance & GS nhận & Trả phí nhận lớp \{\texttt{outcome}, \texttt{attemptId}\} \\ \hline
+GET   & /finance/admin      & Admin   & Giao dịch, dòng tiền phí nhận lớp \\ \hline
+PATCH & /finance/config     & Admin   & Đổi \texttt{acceptanceFeeVnd} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Biểu đồ tuần tự gửi yêu cầu và nhận lớp}
+Hình~\ref{fig:seq_booking} mô tả hai giai đoạn của luồng chính. Ở giai đoạn đầu, học viên
+gửi \texttt{POST /requests}. Backend mở một transaction, khóa hàng \texttt{users} của cả hai
+bên theo thứ tự \texttt{id} tăng dần, rồi kiểm tra Match còn hoạt động, đúng vai trò, lịch
+thuộc lịch rảnh và không trùng. Nếu hợp lệ, backend tạo đồng thời \texttt{booking} (trạng
+thái \texttt{pending\_tutor}) và \texttt{transaction} (phí nhận lớp, người trả là gia sư)
+trong cùng transaction.
+
+Ở giai đoạn sau, gia sư chọn một trong hai nhánh. Với nhánh nhận lớp, backend khóa lại các
+hàng liên quan và tra \texttt{payment\_events} theo \texttt{attemptId} để phát hiện gửi lặp.
+Sau đó backend \emph{kiểm tra lại} hạn giữ lịch, Match, lịch rảnh và xung đột, vì các điều
+kiện này có thể đã thay đổi trong lúc chờ. Cuối cùng, ghi sự kiện thanh toán, cập nhật giao
+dịch và booking trong cùng một transaction. Với nhánh từ chối, booking chuyển sang
+\texttt{rejected} và khoản phí chờ bị hủy.
+
+\hinh[1.0]{chuong2/cong_sequence_booking.png}{Biểu đồ tuần tự gửi yêu cầu lớp định kỳ và gia sư nhận lớp}{fig:seq_booking}
+
+\subsubsection{Biểu đồ trạng thái vòng đời Booking}
+Vòng đời một yêu cầu lớp định kỳ gồm bốn trạng thái (Hình~\ref{fig:state_booking},
+Bảng~\ref{tab:booking_states}). Chỉ \texttt{pending\_tutor} có thể chuyển tiếp;
+\texttt{rejected} và \texttt{expired} là trạng thái kết thúc. Ở \texttt{confirmed}, gửi lại
+cùng một lần thanh toán chỉ trả về kết quả đã có. Mọi phép chuyển đều kèm \emph{điều kiện
+canh} (guard) được kiểm tra trong transaction có khóa, nên hai thao tác đồng thời (ví dụ
+thanh toán và từ chối cùng lúc) luôn để Booking và Transaction ở trạng thái nhất quán.
+
+\hinh[0.95]{chuong2/cong_state_booking.png}{Biểu đồ trạng thái vòng đời của một Booking}{fig:state_booking}
+
+\begin{table}[H]
+\centering
+\caption{Các trạng thái của Booking lớp định kỳ}
+\label{tab:booking_states}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\linewidth}{|>{\ttfamily}l|X|X|}
+\hline
+\rowcolor{gray!20}\normalfont\textbf{Trạng thái} & \textbf{Ý nghĩa} & \textbf{Sự kiện chuyển tiếp} \\ \hline
+pending\_tutor & Yêu cầu vừa tạo, đang giữ lịch độc quyền chờ gia sư; giao dịch phí ở \texttt{pending} (hoặc \texttt{failed} sau lần thử hỏng)
+              & Tạo bởi \texttt{student.request}. Chuyển sang \texttt{confirmed} khi thanh toán thành công, \texttt{rejected} khi gia sư từ chối, \texttt{expired} khi quá \texttt{expiresAt}. Thanh toán thất bại giữ nguyên trạng thái \\ \hline
+confirmed     & Lớp đã được xác nhận, lịch thuộc về cặp học viên -- gia sư; giao dịch \texttt{succeeded}
+              & Từ \texttt{pending\_tutor} qua \texttt{tutor.pay\_success}. Gửi lặp trả lại kết quả cũ \\ \hline
+rejected      & Gia sư từ chối, lịch được giải phóng; giao dịch \texttt{cancelled}, lưu lý do
+              & Từ \texttt{pending\_tutor} qua \texttt{tutor.reject} khi còn hạn. Trạng thái kết thúc \\ \hline
+expired       & Quá hạn mà gia sư chưa trả phí thành công; lịch được giải phóng; giao dịch \texttt{cancelled}
+              & Worker 15 giây hoặc lần đọc danh sách phát hiện \texttt{now} $\geq$ \texttt{expiresAt}. Thanh toán đến muộn nhận HTTP 409. Trạng thái kết thúc \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Cơ chế giữ chỗ, chống trùng lịch và thanh toán}
+\paragraph{Thời hạn giữ lịch.} Gọi $t_0$ là thời điểm gửi yêu cầu, $H$ là giá trị
+\texttt{REQUEST\_HOLD\_HOURS} ($0 < H \leq 168$, mặc định 24) và $t_1$ là thời điểm buổi học
+đầu tiên theo quy tắc lặp. Hạn giữ lịch được tính:
+\begin{equation}
+  \label{eq:expires}
+  \texttt{expiresAt} = \min\bigl(t_0 + H \text{ giờ},\; t_1\bigr)
+\end{equation}
+Như vậy yêu cầu không bao giờ treo qua buổi học đầu tiên. Hết hạn được xử lý theo hai lớp:
+một worker \texttt{setInterval} chạy mỗi 15 giây, và mọi API đọc hoặc ghi đều gọi
+\texttt{expireHolds()} trước khi thực hiện. Vì vậy trạng thái luôn đúng ngay cả khi worker
+chậm.
+
+\paragraph{Kiểm tra trùng lịch định kỳ.} Hai quy tắc lặp $A$ và $B$ trùng nhau khi đồng thời
+thỏa ba điều kiện: (1) khung giờ giao nhau, tức $A.\text{start} < B.\text{end}$ và
+$B.\text{start} < A.\text{end}$; (2) có chung ít nhất một thứ $w$; (3) trong khoảng ngày
+chung $[\max(\text{start}_A,\text{start}_B), \min(\text{end}_A,\text{end}_B)]$ tồn tại một
+ngày rơi vào thứ $w$. Ngày kết thúc trống được coi là $+\infty$. Thuật toán chỉ cần tìm ngày
+đầu tiên mang thứ $w$ kể từ ngày bắt đầu chung, nên độ phức tạp là $O(7)$, không phụ thuộc độ
+dài lịch (Đoạn mã~\ref{lst:overlap}). Hệ thống kiểm tra xung đột với mọi booking
+\texttt{confirmed} và \texttt{pending\_tutor} còn hạn của \emph{cả gia sư lẫn học viên}. Nhờ
+vậy, một học viên cũng không thể giữ hai lớp trùng giờ với hai gia sư khác nhau.
+
+\begin{lstlisting}[language=Java,escapeinside={(*}{*)},caption={Kiểm tra giao nhau của hai lịch lặp (server/src/recurrence.js, rút gọn)},label={lst:overlap}]
+export function recurringOverlap(first, second) {
+  if (first.startTime >= second.endTime || first.endTime <= second.startTime)
+    return false;                     (*\textit{\color{green!50!black}// khung giờ không giao}*)
+  const start = max(first.recurrenceStart, second.recurrenceStart);
+  const end = min(first.recurrenceEnd ?? Infinity, second.recurrenceEnd ?? Infinity);
+  for (const weekday of first.recurrenceWeekdays) {
+    if (!second.recurrenceWeekdays.includes(weekday)) continue;
+    const offset = (weekday - isoWeekday(start) + 7) % 7; (*\textit{\color{green!50!black}// ngày đầu tiên mang thứ này}*)
+    if (start + offset * DAY <= end) return true;
+  }
+  return false;
+}
+\end{lstlisting}
+
+\paragraph{Xử lý đồng thời.} Khi hai học viên cùng gửi yêu cầu cho một khung giờ, cả hai
+transaction đều phải khóa hàng \texttt{users} của gia sư bằng
+\texttt{SELECT ... FOR UPDATE}. Transaction thứ hai chờ transaction thứ nhất commit, rồi mới
+kiểm tra xung đột và thấy yêu cầu vừa tạo. Kết quả là đúng một HTTP 201 và một HTTP 409.
+Việc khóa luôn theo thứ tự \texttt{id} tăng dần giúp tránh deadlock khi hai transaction cùng
+cần khóa hai người dùng \cite{postgres_docs}.
+
+\paragraph{Thanh toán idempotent.} Mỗi lần bấm thanh toán, client sinh một mã lần thử
+\texttt{attemptId} (UUID ngẫu nhiên). Server ghép mã này thành khóa
+\begin{center}\texttt{acceptance:<transactionId>:<attemptId>}\end{center}
+rồi tra bảng \texttt{payment\_events}:
+\begin{itemize}
+  \item Cùng khóa, cùng kết quả: trả về trạng thái hiện tại, không ghi thêm.
+  \item Cùng khóa, khác kết quả: trả HTTP 409.
+  \item Giao dịch đã \texttt{succeeded}: trả về booking đã xác nhận, không thu lần hai.
+\end{itemize}
+Gia sư dùng \texttt{attemptId} mới khi thử lại sau thất bại. Việc ghi
+\texttt{payment\_events}, cập nhật \texttt{transactions} và \texttt{bookings} nằm trong cùng
+một DB transaction. Trong đồ án, thanh toán chạy ở chế độ mô phỏng
+(\texttt{provider = local}), chỉ bật khi \texttt{PAYMENT\_MODE=local} và
+\texttt{AUTH\_MODE=dev}. Mã nguồn có sẵn bộ xử lý webhook Stripe (xác minh chữ ký,
+\texttt{checkout.session.completed}) dùng chung hàm ghi nhận thanh toán, để thuận tiện thay
+bằng cổng thật sau này.
+
+\subsubsection{Công thức tính phí và chiết khấu hoa hồng}
+Mọi giao dịch lưu ba đại lượng liên hệ với nhau: số tiền $A$ (\texttt{amount}), tỷ lệ hoa hồng
+$r$ tính theo phần vạn (\texttt{commissionBps}, $0 \leq r \leq 10000$), phần nền tảng $C$
+(\texttt{commission}) và phần gia sư $I$ (\texttt{tutorIncome}):
+\begin{equation}
+  \label{eq:commission}
+  C = \frac{A \cdot r}{10000}, \qquad I = A - C, \qquad C + I = A
+\end{equation}
+Các đại lượng đều lưu dạng số nguyên VND.
+Ràng buộc $C + I = A$ được kiểm tra bằng \texttt{CHECK transaction\_money\_valid} ở mức cơ sở
+dữ liệu. Áp dụng cho từng loại giao dịch:
+\begin{itemize}
+  \item \textbf{Phí nhận lớp} (\texttt{class\_acceptance}, luồng hiện tại): $A = F$ với $F$ là
+        \texttt{acceptanceFeeVnd} tại thời điểm tạo yêu cầu (mặc định $F = 100.000$\,đ), và
+        $r = 10000$, suy ra $C = A$, $I = 0$. Toàn bộ khoản phí là doanh thu nền tảng, tính
+        một lần cho cả lớp, bất kể học bao nhiêu buổi mỗi tuần.
+  \item \textbf{Cọc buổi lẻ} (\texttt{lesson\_deposit}, luồng cũ giữ cho dữ liệu lịch sử):
+        $A$ là giá khung giờ, $r$ mặc định 1000 (10\%). Ví dụ $A = 200.000$\,đ cho
+        $C = 20.000$\,đ và $I = 180.000$\,đ.
+\end{itemize}
+Doanh thu phí nhận lớp mà Admin thấy ở trang tài chính được tính bằng:
+\begin{equation}
+  \label{eq:revenue}
+  R = \sum_{t \,\in\, T,\; t.\text{purpose} = \texttt{class\_acceptance},\; t.\text{status} = \texttt{succeeded}} t.\text{amount}
+\end{equation}
+Vì $A$ được \emph{chụp lại} khi tạo yêu cầu, việc Admin đổi $F$ (ví dụ lên 120.000\,đ) chỉ ảnh
+hưởng các yêu cầu mới, không làm thay đổi số tiền của các yêu cầu đang chờ.
+\fussy

@@ -1,0 +1,45 @@
+% =====================================================================
+%  2.2.1 PHÂN HỆ XÁC THỰC, QUẢN LÝ HỒ SƠ & KIỂM DUYỆT KYC
+%  Phụ trách: Nguyên
+%  Ảnh: images/chuong2/nguyen_*.png
+% =====================================================================
+\subsection{Phân hệ Xác thực, Quản lý hồ sơ và Kiểm duyệt KYC}
+\label{subsec:xacthuc}
+\owner{Nguyên}
+
+\subsubsection{Biểu đồ Use Case tổng quan}
+\todo[Nguyên]{Giới thiệu các tác nhân và nhóm chức năng chính của toàn hệ thống}
+
+\hinh[0.95]{chuong2/nguyen_usecase_tongquan.png}{Biểu đồ Use Case tổng quan của hệ thống}{fig:uc_tongquan}
+
+\subsubsection{Biểu đồ Use Case phân rã}
+\todo[Nguyên]{Phân rã use case Xác thực / Quản lý hồ sơ / Kiểm duyệt KYC}
+
+\hinh[0.9]{chuong2/nguyen_usecase_phanra.png}{Biểu đồ Use Case phân rã phân hệ Xác thực và KYC}{fig:uc_phanra_xacthuc}
+
+\subsubsection{Đặc tả use case Đăng ký tài khoản}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả use case Đăng ký tài khoản}
+\label{tab:uc_dangky}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{3.5cm}|X|}
+\hline
+Mã use case        & \todo[Nguyên]{UC01} \\ \hline
+Tác nhân           & \todo[Nguyên]{} \\ \hline
+Mô tả              & \todo[Nguyên]{} \\ \hline
+Tiền điều kiện     & \todo[Nguyên]{} \\ \hline
+Luồng sự kiện chính & \todo[Nguyên]{1. ... \newline 2. ...} \\ \hline
+Luồng thay thế / ngoại lệ & \todo[Nguyên]{} \\ \hline
+Hậu điều kiện      & \todo[Nguyên]{} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Phân quyền 3 vai trò}
+\todo[Nguyên]{Học viên / Gia sư / Admin – mỗi vai trò được làm gì, cơ chế kiểm tra quyền (JWT, middleware...)}
+
+\subsubsection{Luồng Admin kiểm duyệt chứng chỉ gia sư (KYC)}
+\todo[Nguyên]{Mô tả luồng gửi chứng chỉ -> Admin duyệt / từ chối -> cập nhật trạng thái}
+
+\hinh[0.85]{chuong2/nguyen_kyc_flow.png}{Luồng kiểm duyệt chứng chỉ gia sư (KYC)}{fig:kyc}

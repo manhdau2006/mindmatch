@@ -1,0 +1,24 @@
+% =====================================================================
+%  2.2.3 PHÂN HỆ QUẢN LÝ LỊCH TRÌNH
+%  Phụ trách: Mạnh
+%  Ảnh: images/chuong2/manh_*.png
+% =====================================================================
+\subsection{Phân hệ Quản lý lịch trình}
+\label{subsec:lichtrinh}
+\owner{Mạnh}
+
+\subsubsection{Tổng quan chức năng}
+\todo[Mạnh]{Gia sư thiết lập khung giờ rảnh (Timeslot), học viên chọn khung giờ, quản lý lịch học (Schedule)}
+
+\subsubsection{Biểu đồ tuần tự thiết lập và đặt khung giờ}
+\todo[Mạnh]{Giải thích các thông điệp chính trong Sequence Diagram}
+
+\hinh[0.95]{chuong2/manh_sequence_timeslot.png}{Biểu đồ tuần tự luồng thiết lập và đặt khung giờ}{fig:seq_timeslot}
+
+\subsubsection{Giải thuật chống trùng lịch (anti-overbooking)}
+\todo[Mạnh]{Điều kiện giao nhau giữa hai khoảng thời gian, khóa / transaction khi nhiều người đặt cùng lúc}
+
+% Gợi ý: hai khung giờ [s1, e1) và [s2, e2) bị trùng khi s1 < e2 và s2 < e1
+% \begin{lstlisting}[caption={Kiểm tra trùng lịch},label={lst:overlap}]
+% ...
+% \end{lstlisting}

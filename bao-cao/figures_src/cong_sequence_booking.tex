@@ -1,0 +1,51 @@
+% Hình – Biểu đồ tuần tự gửi yêu cầu lớp định kỳ và gia sư trả phí nhận lớp (Công)
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{Latin Modern Mono}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\begin{document}
+\begin{tikzpicture}[
+  actor/.style={rectangle,draw=black!70,fill=blue!8,minimum width=27mm,minimum height=9mm,
+    font=\small\bfseries,align=center},
+  msg/.style={-{Stealth[length=2.4mm]},thick},
+  ret/.style={-{Stealth[length=2.4mm]},dashed},
+  t/.style={font=\scriptsize,above,align=center,inner sep=1.5pt},
+  note/.style={draw=black!50,fill=yellow!15,font=\scriptsize,align=left,text width=#1},
+  frame/.style={draw=black!60,thin}
+]
+\def\H{-17.2}
+\foreach \x/\n/\l in {0/S/Học viên\\(React),4/F/BookingPayment\\(frontend),8.4/A/{API \texttt{bookings}\\(Express)},12.8/D/PostgreSQL\\(Prisma),17/T/Gia sư\\(React)} {
+  \node[actor] (\n) at (\x,0) {\l};
+  \draw[black!40,dashed] (\n.south) -- (\x,\H);
+}
+% --- Gửi yêu cầu ---
+\draw[msg] (0,-1.3) -- node[t]{chọn Match, thứ, giờ, ngày bắt đầu} (4,-1.3);
+\draw[msg] (4,-2.1) -- node[t]{POST /requests \{matchId, weekdays, startTime, ...\}} (8.4,-2.1);
+\draw[msg] (8.4,-2.9) -- node[t]{BEGIN; SELECT users ... FOR UPDATE (theo thứ tự id)} (12.8,-2.9);
+\node[note=40mm,anchor=west] at (8.6,-3.75) {kiểm tra: Match active, đúng role,\\lịch $\subseteq$ lịch rảnh, không trùng\\(recurringOverlap)};
+\draw[msg] (8.4,-5.15) -- node[t]{INSERT booking(pending\_tutor, expiresAt)\\+ transaction(class\_acceptance, payer = gia sư); COMMIT} (12.8,-5.15);
+\draw[ret] (8.4,-5.8) -- node[t]{201 Created / 409 nếu trùng lịch} (4,-5.8);
+\draw[msg,blue!60!black] (8.4,-6.5) -- node[t,pos=0.62]{Socket.IO \texttt{booking\_updated}} (17,-6.5);
+\draw[msg,blue!60!black] (8.4,-6.5) -- (0,-6.5);
+
+% --- Gia sư trả phí ---
+\draw[frame] (-1.6,-7.3) rectangle (18.6,-15.4);
+\node[draw=black!60,fill=white,font=\scriptsize\bfseries,anchor=north west] at (-1.6,-7.3) {alt};
+\node[font=\scriptsize,anchor=north west] at (-0.8,-7.35) {[gia sư nhận lớp]};
+\draw[msg] (17,-8.2) -- node[t]{POST /:id/pay-acceptance \{outcome, attemptId\}} (8.4,-8.2);
+\draw[msg] (8.4,-9.0) -- node[t]{khóa users + booking FOR UPDATE; tra PaymentEvent(attemptId)} (12.8,-9.0);
+\node[note=40mm,anchor=west] at (8.6,-9.85) {còn hạn? kiểm tra lại Match,\\lịch rảnh và xung đột};
+\draw[msg] (8.4,-11.25) -- node[t]{INSERT payment\_event; UPDATE transaction = succeeded;\\UPDATE booking = confirmed; COMMIT} (12.8,-11.25);
+\draw[ret] (8.4,-11.9) -- node[t]{200 OK (confirmed)} (17,-11.9);
+\draw[black!60,dashed] (-1.6,-12.5) -- (18.6,-12.5);
+\node[font=\scriptsize,anchor=north west] at (-0.8,-12.55) {[gia sư từ chối]};
+\draw[msg] (17,-13.4) -- node[t]{POST /:id/reject \{reason\}} (8.4,-13.4);
+\draw[msg] (8.4,-14.2) -- node[t]{booking = rejected; transaction = cancelled} (12.8,-14.2);
+\draw[ret] (8.4,-14.9) -- node[t]{200 OK (rejected)} (17,-14.9);
+
+\draw[msg,blue!60!black] (8.4,-16.2) -- node[t,pos=0.4]{Socket.IO \texttt{booking\_updated} (+ polling dự phòng)} (0,-16.2);
+\draw[msg,blue!60!black] (8.4,-16.2) -- (17,-16.2);
+\end{tikzpicture}
+\end{document}
