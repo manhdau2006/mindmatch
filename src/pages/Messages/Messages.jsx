@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Send, AlertCircle, RotateCw } from 'lucide-react';
+import { ArrowLeft, Send, AlertCircle, RotateCw, Star, Flag, CheckCircle2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import './Messages.css';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch, formatChatTime, formatMessageTime } from '../../lib/chatApi';
+import { AccountBannedCard, LoginRequiredCard, SessionStatusCard } from '../../components/AuthStateCard';
+import ReportModal from '../../components/ReportModal';
+import ReviewModal from '../../components/ReviewModal';
+import TutorReviewsModal from '../../components/TutorReviewsPanel';
 import useChat from './useChat';
 
 const DEV_DEFAULT_USER_ID = 1;
@@ -41,7 +45,7 @@ export default function Messages() {
   const requested = new URLSearchParams(search).get('as');
   const demoId = demo || (import.meta.env.DEV && !currentUser && requested)
     ? Number(requested) || DEV_DEFAULT_USER_ID : null;
-  if (!demoId && !currentUser) return <p>Đăng nhập để xem tin nhắn.</p>;
+  if (!demoId && !currentUser) return <LoginRequiredCard />;
   return <ChatSession key={demoId ? `demo:${demoId}` : `firebase:${currentUser.uid}`}
     demoId={demoId} user={currentUser} />;
 }
@@ -49,23 +53,35 @@ export default function Messages() {
 function ChatSession({ demoId, user }) {
   const [identity, setIdentity] = useState(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const auth = useMemo(() => demoId
     ? { userId: demoId }
     : { getToken: () => user.getIdToken() }, [demoId, user]);
 
   useEffect(() => {
     let active = true;
+    setError('');
     apiFetch('/api/conversations/me', { auth })
-      .then(({ id }) => { if (active) setIdentity(id); })
+      .then((me) => { if (active) setIdentity(me); })
       .catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
-  }, [auth]);
+  }, [auth, attempt]);
 
-  if (!identity) return <p>{error || 'Đang xác thực…'}</p>;
-  return <ChatView auth={auth} myId={identity} />;
+  if (!identity) {
+    return (
+      <SessionStatusCard
+        error={error}
+        onRetry={() => {
+          setError('');
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  }
+  return <ChatView auth={auth} myId={identity.id} myRole={identity.role} />;
 }
 
-function ChatView({ auth, myId }) {
+function ChatView({ auth, myId, myRole }) {
   const {
     conversations,
     messages,
@@ -74,6 +90,7 @@ function ChatView({ auth, myId }) {
     selectedId,
     status,
     error,
+    bannedReason,
     loadingList,
     openConversation,
     sendMessage,
@@ -83,8 +100,30 @@ function ChatView({ auth, myId }) {
   } = useChat(auth, myId);
 
   const [inputMessage, setInputMessage] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewsListOpen, setReviewsListOpen] = useState(false);
+  const [eligibleBookings, setEligibleBookings] = useState([]);
+  const [reviewRefreshKey, setReviewRefreshKey] = useState(0);
+  const [notice, setNotice] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  const partner = activeConversation?.partner;
+  const partnerIsTutor = partner?.role === 'tutor';
+  const canCheckReview = myRole === 'student' && partnerIsTutor && !!partner?.id;
+
+  useEffect(() => {
+    setEligibleBookings([]);
+    if (!canCheckReview) return;
+    let active = true;
+    apiFetch(`/api/reviews/eligible?tutorId=${partner.id}`, { auth })
+      .then((list) => {
+        if (active && Array.isArray(list)) setEligibleBookings(list);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [auth, canCheckReview, partner?.id, reviewRefreshKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' });
@@ -113,6 +152,10 @@ function ChatView({ auth, myId }) {
       handleSendMessage();
     }
   };
+
+  if (bannedReason) {
+    return <AccountBannedCard message={bannedReason} />;
+  }
 
   return (
     <div className="chat-container">
@@ -180,14 +223,39 @@ function ChatView({ auth, myId }) {
                 </div>
               </div>
 
-              {/* TODO: modal gửi Report */}
-              <button
-                onClick={() => alert(`Mở modal báo cáo người dùng: ${activeConversation.partner.name}`)}
-                className="text-xs text-red-500 hover:underline border border-red-200 px-2 py-1 rounded"
-              >
-                Báo cáo
-              </button>
+              <div className="chat-header-actions">
+                {partnerIsTutor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canCheckReview && eligibleBookings.length > 0) {
+                        setReviewOpen(true);
+                      } else {
+                        setReviewsListOpen(true);
+                      }
+                    }}
+                    className={`btn-header-action ${canCheckReview && eligibleBookings.length > 0 ? 'review-ready' : 'review'}`}
+                  >
+                    <Star size={14} className={canCheckReview && eligibleBookings.length > 0 ? 'fill-amber-500 text-amber-500' : ''} />
+                    <span>{canCheckReview && eligibleBookings.length > 0 ? 'Đánh giá' : 'Xem đánh giá'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="btn-header-action report"
+                >
+                  <Flag size={14} />
+                  <span>Báo cáo</span>
+                </button>
+              </div>
             </div>
+
+            {notice && (
+              <div className="chat-success-banner" onClick={() => setNotice('')}>
+                <CheckCircle2 size={14} /> {notice}
+              </div>
+            )}
 
             {error && (
               <div className="chat-error-banner" onClick={dismissError}>
@@ -264,6 +332,38 @@ function ChatView({ auth, myId }) {
           </div>
         )}
       </div>
+
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        reportedUser={partner}
+        auth={auth}
+        onSubmitted={() => setNotice('Đã gửi khiếu nại tới Admin. Cảm ơn bạn đã phản hồi!')}
+      />
+
+      <ReviewModal
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        tutor={partner}
+        eligibleBookings={eligibleBookings}
+        auth={auth}
+        onSubmitted={() => {
+          setNotice('Đã gửi đánh giá gia sư thành công!');
+          setReviewRefreshKey((k) => k + 1);
+        }}
+      />
+
+      <TutorReviewsModal
+        open={reviewsListOpen}
+        onClose={() => setReviewsListOpen(false)}
+        tutor={partner}
+        refreshKey={reviewRefreshKey}
+        canWriteReview={myRole === 'student' && partnerIsTutor}
+        onWriteReview={() => {
+          setReviewsListOpen(false);
+          setReviewOpen(true);
+        }}
+      />
     </div>
   );
 }
