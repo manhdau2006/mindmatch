@@ -92,10 +92,10 @@ function QuickNavWidget() {
   const routes = APP_ROUTES.filter((route) => route.group !== 'Admin' || (isAdmin && emailVerified));
 
   return (
-    <div className="fixed bottom-20 right-5 z-50">
+    <div className={location.pathname === "/" ? "relative mx-auto w-fit py-3" : "fixed bottom-20 right-5 z-50"}>
       {/* Menu popup */}
       {isOpen && (
-        <div className="mb-3 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="mb-3 w-72 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-400" />
@@ -160,6 +160,7 @@ function QuickNavWidget() {
 }
 
 export default function App() {
+  const landing = useLocation().pathname === "/";
   return (
     <>
       <Routes>
@@ -200,9 +201,9 @@ export default function App() {
         {/* Route fallback cho các đường dẫn không hợp lệ */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-      <BottomNav />
+      {!landing && <BottomNav />}
       {/* Thanh Quick Navigation hỗ trợ developer test nhanh các trang */}
-      <QuickNavWidget />
+      {import.meta.env.DEV && <QuickNavWidget key={landing} />}
     </>
   );
 }
