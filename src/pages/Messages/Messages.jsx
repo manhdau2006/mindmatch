@@ -109,6 +109,26 @@ function ChatView({ auth, myId, myRole }) {
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
+  const location = useLocation();
+  const handled = useRef(null);
+  const [missingChat, setMissingChat] = useState(false);
+  useEffect(() => {
+    if (loadingList || bannedReason || handled.current === location.key) return;
+    const params = new URLSearchParams(location.search);
+    const id = params.get('conversationId');
+    const partnerId = params.get('partnerId');
+    if (!id && !partnerId) return;
+    // Only open IDs returned by the signed-in user's conversation list.
+    const target = id
+      ? conversations.find(c => String(c.id) === id)
+      : conversations.find(c => c.status !== 'closed' && c.partner?.id != null &&
+          String(c.partner.id) === partnerId);
+    if (!target && error) return;
+    handled.current = location.key;
+    setMissingChat(!target);
+    if (target) openConversation(target.id);
+  }, [location.key, location.search, loadingList, bannedReason, conversations, error, openConversation]);
+
   const partner = activeConversation?.partner;
   const partnerIsTutor = partner?.role === 'tutor';
   const canCheckReview = myRole === 'student' && partnerIsTutor && !!partner?.id;
@@ -170,6 +190,7 @@ function ChatView({ auth, myId, myRole }) {
         </div>
 
         <div className="conversation-list">
+          {missingChat && <p role="status" className="chat-empty-text">Không tìm thấy cuộc trò chuyện. Hãy chọn từ danh sách.</p>}
           {loadingList && <p className="chat-empty-text">Đang tải...</p>}
           {!loadingList && conversations.length === 0 && (
             <p className="chat-empty-text">
@@ -180,7 +201,7 @@ function ChatView({ auth, myId, myRole }) {
           {conversations.map((conv) => (
             <div
               key={conv.id}
-              onClick={() => openConversation(conv.id)}
+              onClick={() => { setMissingChat(false); openConversation(conv.id); }}
               className={`conversation-item ${selectedId === conv.id ? 'active' : ''}`}
             >
               <div className="avatar-box">
