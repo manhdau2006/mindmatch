@@ -164,6 +164,7 @@ export default function App() {
     <>
       <Routes>
         <Route element={<RequireAccount backend />}>
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/matcher" element={<Matcher />} />
           <Route path="/my-mentees" element={<MyMentees />} />
           <Route path="/preferences" element={<MenteePreferences />} />
@@ -179,7 +180,6 @@ export default function App() {
         <Route element={<RequireAccount loadProfile />}>
           <Route path="/onboarding" element={<Onboarding />} />
         </Route>
-        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route element={<RequireAccount profile />}>

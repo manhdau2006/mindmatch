@@ -1,9 +1,10 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Compass, Calendar, MessageSquare, User } from 'lucide-react';
+import { LayoutDashboard, Compass, Calendar, MessageSquare, User } from 'lucide-react';
 import './BottomNavigation.css';
 
 const NAV_ITEMS = [
+    { path: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
     { path: '/matcher', label: 'Tìm kiếm', icon: Compass },
     { path: '/sessions', label: 'Lịch học', icon: Calendar },
     { path: '/messages', label: 'Tin nhắn', icon: MessageSquare },
