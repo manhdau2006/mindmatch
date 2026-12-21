@@ -69,7 +69,7 @@ export function BookingPanels({ tutor, schedule, summary, connections }) {
                   <Status />
                   <div className="flex">
                     <Link className={action} to="/sessions">Xem lịch</Link>
-                    <Link className={action} to="/messages" aria-label="Mở tin nhắn"><MessageSquare size={18} /></Link>
+                    <Link className={action} to={person.id ? '/messages?partnerId=' + encodeURIComponent(person.id) : '/messages'} aria-label="Mở tin nhắn"><MessageSquare size={18} /></Link>
                   </div>
                 </div>
               </article>
@@ -105,7 +105,7 @@ export function RecentMessages({ messages, userId }) {
       <SectionState state={messages} label="tin nhắn">
         {messages.data?.length === 0 && <p className="text-slate-600">Bạn chưa có cuộc trò chuyện nào.</p>}
         {messages.data?.map(({ id, partner, lastMessage, unreadCount, activity }) => (
-          <Link key={id} to="/messages" className="flex items-center gap-3 rounded-xl py-3 hover:bg-slate-50">
+          <Link key={id} to={'/messages?conversationId=' + encodeURIComponent(id)} className="flex items-center gap-3 rounded-xl py-3 hover:bg-slate-50">
             <UserAvatar user={partner} size={40} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">

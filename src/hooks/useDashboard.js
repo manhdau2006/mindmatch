@@ -29,17 +29,30 @@ function useSection(auth, load) {
   useEffect(() => {
     if (!auth) return;
     let active = true;
-    // Defer until after StrictMode's initial setup/cleanup cycle.
-    Promise.resolve().then(async () => {
-      if (!active) return;
+    let busy = false;
+    async function refresh() {
+      if (!active || busy || globalThis.document?.hidden) return;
+      busy = true;
       try {
         const data = await load(auth);
         if (active) setState({ data, auth, attempt });
       } catch {
         if (active) setState({ error: true, auth, attempt });
+      } finally {
+        busy = false;
       }
-    });
-    return () => { active = false; };
+    }
+    // Avoid duplicate initial requests during React StrictMode's setup/cleanup.
+    Promise.resolve().then(refresh);
+    const timer = setInterval(refresh, 30000);
+    globalThis.document?.addEventListener('visibilitychange', refresh);
+    globalThis.window?.addEventListener?.('online', refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      globalThis.document?.removeEventListener('visibilitychange', refresh);
+      globalThis.window?.removeEventListener?.('online', refresh);
+    };
   }, [auth, attempt, load]);
   const loading = state.auth !== auth || state.attempt !== attempt;
   return loading ? { loading } : { ...state, retry: () => setAttempt(n => n + 1) };
@@ -49,15 +62,21 @@ export default function useDashboard(account) {
   const auth = useMemo(() => ({ getToken: () => account.getIdToken() }), [account]);
   const me = useSection(auth, identity);
   const role = me.data?.role;
-  const participant = role && role !== 'admin' ? auth : null;
+  // Invalidate all participant data when the effective role changes.
+  const participant = useMemo(() => role && role !== 'admin' ? { ...auth } : null, [auth, role]);
   const schedule = useSection(participant, bookings);
   const connections = useSection(participant, matches);
   const messages = useSection(participant, chats);
-  const tutors = useSection(role === 'student' ? auth : null, suggestions);
+  const tutors = useSection(role === 'student' ? participant : null, suggestions);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(timer);
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 30000);
+    globalThis.document?.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      globalThis.document?.removeEventListener('visibilitychange', tick);
+    };
   }, []);
   const summary = useMemo(() => schedule.data && summarizeBookings(schedule.data, now), [schedule.data, now]);
   return { me, schedule, connections, messages, tutors, summary, now };
