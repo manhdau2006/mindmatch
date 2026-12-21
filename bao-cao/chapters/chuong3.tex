@@ -23,11 +23,31 @@
 % ---------------------------------------------------------------------
 \subsection{Quẹt thẻ và thông báo ghép đôi}
 \owner{Anh Thái}
-\hinh[0.6]{chuong3/thai_swipe.png}{Màn hình quẹt thẻ gia sư}{fig:ui_swipe}
-\textbf{Chức năng:} \todo[Anh Thái]{} \quad \textbf{API:} \texttt{\todo{}}
+\sloppy
+Phân hệ gồm ba màn hình chính: \texttt{/preferences} (\texttt{MenteePreferences.jsx}) cho học
+viên thiết lập nguyện vọng và trọng số ưu tiên, \texttt{/matcher} (\texttt{Matcher.jsx}) cho
+tìm kiếm, lọc, quẹt thẻ và theo dõi lượt thích, và \texttt{/my-mentees}
+(\texttt{MyMentees.jsx}) cho gia sư quản lý danh sách học viên đã Match kèm checklist mục
+tiêu và ghi chú riêng tư.
 
-\hinh[0.6]{chuong3/thai_its_a_match.png}{Thông báo ``It's a Match!''}{fig:ui_match}
-\textbf{Chức năng:} \todo[Anh Thái]{} \quad \textbf{API:} \texttt{\todo{}}
+\hinh[0.8]{chuong3/thai_swipe.png}{Màn hình khám phá và quẹt thẻ gia sư trên trang \texttt{/matcher}}{fig:ui_swipe}
+\textbf{Chức năng:} hiển thị danh sách gia sư gợi ý đã được chấm điểm tương thích
+(\% Match Score) kèm thanh tìm kiếm, bộ lọc nâng cao (môn học, hình thức, học phí tối đa,
+kinh nghiệm, đánh giá, độ phù hợp tối thiểu) và nút chuyển đổi giữa chế độ \emph{Thẻ vuốt} và
+\emph{Danh sách}. Người dùng có thể mở bảng phân tích 5 tiêu chí tương thích và chọn
+\emph{Bỏ qua}, \emph{Siêu thích} hoặc \emph{Thích} (có thể gửi kèm lời nhắn giới thiệu).\\
+\textbf{API:} \texttt{GET /api/matching/discover}, \texttt{GET/PUT /api/matching/preferences},
+\texttt{POST /api/matching/interactions}, \texttt{DELETE /api/matching/interactions/:targetUserId}.
+
+\hinh[0.8]{chuong3/thai_its_a_match.png}{Hộp thoại thông báo ``It's a Match!'' khi hai bên cùng thích nhau}{fig:ui_match}
+\textbf{Chức năng:} khi người dùng thích lại một hồ sơ trong tab \emph{Lượt thích} (hoặc khi
+hai bên cùng thích nhau ở tab \emph{Khám phá}), hệ thống tạo bản ghi Match, mở sẵn phòng chat
+kèm lời nhắn giới thiệu và bật hộp thoại \emph{``It's a Match!''} hiển thị ảnh đại diện hai
+bên, điểm tương thích và nút \emph{Nhắn tin ngay} chuyển sang \texttt{/messages}.\\
+\textbf{API:} \texttt{POST /api/matching/interactions}, \texttt{GET /api/matching/likes},
+\texttt{GET /api/matching/matches}; sự kiện Socket.IO \texttt{match\_created} và
+\texttt{conversation\_created}.
+\fussy
 
 % ---------------------------------------------------------------------
 \subsection{Chọn khung giờ rảnh}
@@ -98,7 +118,9 @@ thử), tổng phí nhận lớp đã thu, và đổi mức phí cho các yêu c
 \endhead
 TC01 & Đăng ký tài khoản hợp lệ            & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
 TC02 & Admin từ chối KYC                   & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
-TC03 & Hai bên cùng Like tạo Match         & \todo[Anh Thái]{} & \todo[Anh Thái]{} & \todo{} \\ \hline
+TC03 & Hai bên cùng Like tạo Match
+     & Học viên lưu nguyện vọng (\texttt{PUT /preferences}), gửi \texttt{POST /interactions} \{action: \texttt{like}, \texttt{introMessage}\}; gia sư gửi lại \texttt{like} cho học viên đó (\texttt{server/test/matching.test.js})
+     & Lần đầu trả 200 \texttt{matched = false}; lần sau trả 201 \texttt{matched = true}, tạo bản ghi \texttt{matches} kèm \texttt{matchScore}, tự mở \texttt{conversations} có tin nhắn mở đầu và phát \texttt{match\_created} & Đạt \\ \hline
 TC04 & Đặt trùng khung giờ đã có người giữ chỗ
      & Hai học viên cùng Match một gia sư gửi đồng thời \texttt{POST /requests} cho Thứ Ba, Thứ Năm 19:00--20:00
      & Một yêu cầu 201 \texttt{pending\_tutor}, yêu cầu còn lại 409 ``trùng lịch'' & Đạt \\ \hline
