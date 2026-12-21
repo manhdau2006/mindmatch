@@ -31,7 +31,7 @@ import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
 import Resources from './pages/Resources';
 import Settings from './pages/Settings';
-import Help from './pages/Help';
+const Help = React.lazy(() => import('./pages/Help'));
 import BookingPayment from './pages/BookingPayment';
 
 // Danh mục định tuyến hệ thống để test nhanh
@@ -92,7 +92,7 @@ function QuickNavWidget() {
   const routes = APP_ROUTES.filter((route) => route.group !== 'Admin' || (isAdmin && emailVerified));
 
   return (
-    <div className={location.pathname === "/" ? "relative mx-auto w-fit py-3" : "fixed bottom-20 right-5 z-50"}>
+    <div className={["/", "/help"].includes(location.pathname) ? "relative mx-auto w-fit py-3" : "fixed bottom-20 right-5 z-50"}>
       {/* Menu popup */}
       {isOpen && (
         <div className="mb-3 w-72 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in slide-in-from-bottom-4 duration-200">
@@ -160,7 +160,8 @@ function QuickNavWidget() {
 }
 
 export default function App() {
-  const landing = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const landing = pathname === "/";
   return (
     <>
       <Routes>
@@ -196,12 +197,12 @@ export default function App() {
         <Route element={<RequireAccount admin backend />}>
           <Route path="/admin/reports" element={<AdminReports />} />
         </Route>
-        <Route path="/help" element={<Help />} />
+        <Route path="/help" element={<React.Suspense fallback={<p role="status">Đang tải trợ giúp…</p>}><Help /></React.Suspense>} />
 
         {/* Route fallback cho các đường dẫn không hợp lệ */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-      {!landing && <BottomNav />}
+      {!landing && pathname !== "/help" && <BottomNav />}
       {/* Thanh Quick Navigation hỗ trợ developer test nhanh các trang */}
       {import.meta.env.DEV && <QuickNavWidget key={landing} />}
     </>
