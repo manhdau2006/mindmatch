@@ -1,29 +1,15 @@
 import React from 'react';
-import PagePlaceholder from '../components/PagePlaceholder';
-import { Home } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { AccountLink, Brand, Navbar, sections } from '../components/landing/Navigation';
+import Hero from '../components/landing/Hero';
+import { Features } from '../components/landing/Features';
+import { Benefits } from '../components/landing/Benefits';
+import { Steps, FAQ } from '../components/landing/Sections';
+import './Landing.css';
 
-export default function Landing() {
-  const { currentUser } = useAuth();
-
-  return (
-    <PagePlaceholder
-      title="Trang chủ giới thiệu (Landing Page)"
-      route="/"
-      icon={Home}
-      action={
-        <Link className="account-button" to="/login">
-          {currentUser ? 'Vào tài khoản' : 'Đăng nhập hoặc đăng ký'}
-        </Link>
-      }
-      description="Trang giới thiệu tổng quan về nền tảng Mindmatch, giải pháp kết nối Mentor và Mentee, số liệu nổi bật, feedback và nút kêu gọi hành động (CTA) đăng ký tham gia."
-      features={[
-        'Hero section giới thiệu sứ mệnh Mindmatch và nút đăng ký/đăng nhập',
-        'Thống kê số lượng Mentor và phiên hướng dẫn thành công',
-        'Danh sách Mentor tiêu biểu và đánh giá từ cộng đồng',
-        'Các gói định hướng nghề nghiệp và lộ trình mentoring'
-      ]}
-    />
-  );
+export default function Landing(){
+  return <div className="mm"><a className="mm-skip" href="#content">Đến nội dung chính</a><Navbar/>
+    <main id="content" tabIndex={-1}><Hero/><Features/><Steps/><Benefits/><FAQ/>
+      <section className="mm-final"><div className="mm-wrap"><h2>Sẵn sàng cho buổi học đầu tiên?</h2><p>Bắt đầu từ mục tiêu của bạn và tìm người đồng hành cùng MindMatch.</p><div className="mm-actions"><AccountLink/><AccountLink login secondary/></div></div></section>
+    </main><footer className="mm-wrap"><div className="mm-footer"><div><Brand/><p>Kết nối học viên và gia sư theo nhu cầu học tập.</p></div><div><h3>Khám phá</h3>{sections.slice(1,4).map(([id,label])=><a key={id} href={'#'+id}>{label}</a>)}</div><div><h3>Tài khoản &amp; Hỗ trợ</h3><AccountLink login secondary/><AccountLink secondary>Đăng ký</AccountLink><a href="#faq">Câu hỏi thường gặp</a></div></div><small>© {new Date().getFullYear()} MindMatch</small></footer>
+  </div>;
 }

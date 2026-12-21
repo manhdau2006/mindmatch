@@ -1,0 +1,496 @@
+.mm{
+  background:white;
+  color:#182139;
+  font-size:16px;
+  line-height:1.6}
+  .mm-wrap{
+    width:min(1192px,calc(100% - 48px));
+    margin-inline:auto}
+    .mm [id]{
+      scroll-margin-top:88px}
+      .mm :focus-visible{
+        outline:3px solid #8066dc;
+        outline-offset:3px}
+        .mm svg{
+          flex:none}
+          .mm-nav{
+            position:sticky;
+            top:0;
+            background:white;
+            border-bottom:1px solid #e3e6ed;
+            z-index:30}
+            .mm-navrow,.mm-brand,.mm-actions,.mm-links,.mm-links nav,.mm-primary,.mm-secondary{
+              display:flex;
+              align-items:center}
+              .mm-navrow{
+                min-height:72px;
+                justify-content:space-between;
+                gap:24px}
+                .mm-brand{
+                  gap:9px;
+                  font-size:23px;
+                  font-weight:800;
+                  letter-spacing:-1px}
+                  .mm-links{
+                    flex:1;
+                    justify-content:space-between;
+                    gap:12px}
+                    .mm-links nav{
+                      margin:auto;
+                      gap:20px}
+                      .mm-links nav a,.mm-footer a:not(.mm-brand){
+                        font-size:14px;
+                        padding-block:11px}
+                        .mm a:hover{
+                          color:#4338ca}
+                          .mm-links a[aria-current]{
+                            color:#4338ca;
+                            text-decoration:underline;
+                            text-underline-offset:7px}
+                            .mm-actions{
+                              gap:10px;
+                              flex-wrap:wrap}
+                              .mm-primary,.mm-secondary{
+                                width:fit-content;
+                                gap:9px;
+                                min-height:44px;
+                                border-radius:10px;
+                                padding:10px 16px;
+                                font-size:15px;
+                                font-weight:650;
+                                transition:background .15s}
+                                .mm-primary{
+                                  color:white;
+                                  background:#4f46e5}
+                                  .mm a.mm-primary:hover{
+                                    color:white;
+                                    background:#4338ca}
+                                    .mm-secondary{
+                                      background:white;
+                                      border:1px solid #d9deea}
+                                      .mm-toggle{
+                                        display:none}
+                                        .mm-hero{
+                                          display:grid;
+                                          grid-template-columns:1fr 1fr;
+                                          align-items:center;
+                                          gap:6%;
+                                          padding-block:clamp(52px,7vw,100px)}
+                                          .mm h1,.mm h2,.mm h3{
+                                            line-height:1.16;
+                                            font-weight:720;
+                                            text-wrap:balance}
+                                            .mm h1{
+                                              font-size:clamp(38px,4.55vw,64px);
+                                              letter-spacing:-.052em;
+                                              margin:18px 0}
+                                              .mm h1 em{
+                                                font-style:normal;
+                                                color:#4f46e5}
+                                                .mm h2{
+                                                  font-size:clamp(30px,3.3vw,44px);
+                                                  letter-spacing:-.045em}
+                                                  .mm h3{
+                                                    font-size:21px;
+                                                    letter-spacing:-.025em}
+                                                    .mm p{
+                                                      color:#4a5770}
+                                                      .mm-lead{
+                                                        font-size:18px;
+                                                        max-width:49ch;
+                                                        margin-bottom:26px}
+                                                        .mm-tag,.mm-kicker{
+                                                          color:#4338ca!important;
+                                                          font-size:14px;
+                                                          font-weight:650}
+                                                          .mm-tag{
+                                                            display:inline-flex;
+                                                            align-items:center;
+                                                            gap:8px;
+                                                            background:#eef2ff;
+                                                            border-radius:99px;
+                                                            padding:5px 12px}
+                                                            .mm-stage{
+                                                              background-color:#e9e8fc;
+                                                              background-image:radial-gradient(#c5c5e8 1px,transparent 1px);
+                                                              background-size:14px 14px;
+                                                              border:1px solid #dedff4;
+                                                              border-radius:28px;
+                                                              padding:22px clamp(18px,3.7vw,58px) 38px}
+                                                              .mm-stage figcaption{
+                                                                text-align:right;
+                                                                font-size:12px;
+                                                                color:#524985;
+                                                                margin-bottom:15px}
+                                                                .mm-preview{
+                                                                  background:white;
+                                                                  border:1px solid #d7d7ec;
+                                                                  border-radius:15px;
+                                                                  box-shadow:0 16px 30px #46417c20;
+                                                                  transform:rotate(-2deg)}
+                                                                  .mm-previewhead,.mm-previewhead span,.mm-lesson span,.mm-note,.mm-strip span{
+                                                                    display:flex;
+                                                                    align-items:center;
+                                                                    gap:9px}
+                                                                    .mm-previewhead{
+                                                                      justify-content:space-between;
+                                                                      border-bottom:1px solid #e4e7ef;
+                                                                      padding:14px 18px;
+                                                                      font-weight:750}
+                                                                      .mm-sheet{
+                                                                        padding:20px}
+                                                                        .mm-sheet h2{
+                                                                          font-size:28px;
+                                                                          margin-bottom:14px}
+                                                                          .mm-week{
+                                                                            display:grid;
+                                                                            grid-template-columns:repeat(7,1fr);
+                                                                            gap:3px}
+                                                                            .mm-week span{
+                                                                              text-align:center;
+                                                                              color:#56627a;
+                                                                              font-size:12px;
+                                                                              padding:6px 0}
+                                                                              .mm-week i{
+                                                                                display:block;
+                                                                                font-size:16px;
+                                                                                font-weight:650;
+                                                                                font-style:normal}
+                                                                                .mm-week .selected{
+                                                                                  color:white;
+                                                                                  background:#4f46e5;
+                                                                                  border-radius:9px}
+                                                                                  .mm-lesson{
+                                                                                    border-left:4px solid #5b57d8;
+                                                                                    background:#f0f0fe;
+                                                                                    padding:13px 16px;
+                                                                                    margin-top:16px;
+                                                                                    border-radius:8px}
+                                                                                    .mm-lesson strong{
+                                                                                      display:block;
+                                                                                      font-size:20px;
+                                                                                      margin:3px 0}
+                                                                                      .mm-lesson small{
+                                                                                        display:flex;
+                                                                                        align-items:center;
+                                                                                        gap:6px;
+                                                                                        color:#206650}
+                                                                                        .mm-lesson small i{
+                                                                                          background:#258168;
+                                                                                          border-radius:50%;
+                                                                                          width:7px;
+                                                                                          height:7px}
+                                                                                          .mm-note{
+                                                                                            font-size:13px;
+                                                                                            color:#57637a;
+                                                                                            margin-top:14px}
+                                                                                            .mm-strip{
+                                                                                              border-block:1px solid #e0e5ed;
+                                                                                              background:#f8fafc}
+                                                                                              .mm-strip>div{
+                                                                                                display:grid;
+                                                                                                grid-template-columns:repeat(4,1fr);
+                                                                                                gap:14px;
+                                                                                                padding-block:20px}
+                                                                                                .mm-strip span{
+                                                                                                  justify-content:center;
+                                                                                                  font-size:14px;
+                                                                                                  font-weight:600}
+                                                                                                  .mm-strip svg,.mm-grid svg,.mm-trust svg{
+                                                                                                    color:#4f46e5}
+                                                                                                    .mm-section{
+                                                                                                      padding-block:clamp(52px,7vw,100px)}
+                                                                                                      .mm-kicker{
+                                                                                                        margin-bottom:12px}
+                                                                                                        .mm-grid,.mm-steps{
+                                                                                                          display:grid;
+                                                                                                          grid-template-columns:repeat(3,1fr);
+                                                                                                          gap:20px;
+                                                                                                          margin-top:35px}
+                                                                                                          .mm-grid article{
+                                                                                                            border:1px solid #e0e4ef;
+                                                                                                            border-radius:16px;
+                                                                                                            padding:25px}
+                                                                                                            .mm-grid article:first-child{
+                                                                                                              background:#eef2ff}
+                                                                                                              .mm-grid svg{
+                                                                                                                margin-bottom:22px}
+                                                                                                                .mm h3+p{
+                                                                                                                  margin-top:7px}
+                                                                                                                  .mm-tint{
+                                                                                                                    background:#f4f5fb}
+                                                                                                                    .mm-steps li{
+                                                                                                                      border-top:2px solid #d6d8ef;
+                                                                                                                      padding:18px 12px 0 0}
+                                                                                                                      .mm-steps b{
+                                                                                                                        display:block;
+                                                                                                                        font-size:26px;
+                                                                                                                        color:#4f46e5;
+                                                                                                                        margin-bottom:12px}
+                                                                                                                        .mm-benefits,.mm-faq{
+                                                                                                                          display:grid;
+                                                                                                                          grid-template-columns:1fr 1fr;
+                                                                                                                          gap:8%;
+                                                                                                                          align-items:center}
+                                                                                                                          .mm-switch{
+                                                                                                                            display:flex;
+                                                                                                                            flex-wrap:wrap;
+                                                                                                                            gap:4px;
+                                                                                                                            margin-bottom:20px}
+                                                                                                                            .mm-switch button{
+                                                                                                                              border-radius:8px;
+                                                                                                                              padding:10px 14px;
+                                                                                                                              border:1px solid #d4d7e3}
+                                                                                                                              .mm-switch [aria-pressed=true]{
+                                                                                                                                background:#252147;
+                                                                                                                                color:white;
+                                                                                                                                font-weight:700}
+                                                                                                                                .mm-benefits ul{
+                                                                                                                                  margin:20px 0}
+                                                                                                                                  .mm-benefits li{
+                                                                                                                                    display:flex;
+                                                                                                                                    gap:10px;
+                                                                                                                                    align-items:baseline;
+                                                                                                                                    margin:8px 0}
+                                                                                                                                    .mm-benefits li svg{
+                                                                                                                                      color:#4f46e5}
+                                                                                                                                      .mm-benefits aside{
+                                                                                                                                        padding:clamp(22px,4vw,54px);
+                                                                                                                                        background:#e8f4ef;
+                                                                                                                                        border-radius:22px;
+                                                                                                                                        color:#174d41}
+                                                                                                                                        .mm-benefits aside h3{
+                                                                                                                                          margin:20px 0 8px;
+                                                                                                                                          font-size:30px}
+                                                                                                                                          .mm-subjects{
+                                                                                                                                            display:flex;
+                                                                                                                                            gap:8px;
+                                                                                                                                            flex-wrap:wrap;
+                                                                                                                                            margin-top:22px}
+                                                                                                                                            .mm-subjects span{
+                                                                                                                                              border:1px solid #b6d4c7;
+                                                                                                                                              border-radius:20px;
+                                                                                                                                              padding:5px 13px;
+                                                                                                                                              background:#fff9}
+                                                                                                                                              .mm-trust{
+                                                                                                                                                display:flex;
+                                                                                                                                                gap:18px;
+                                                                                                                                                border-bottom:1px solid #dddfea;
+                                                                                                                                                padding:36px 0;
+                                                                                                                                                align-items:center}
+                                                                                                                                                .mm-faq{
+                                                                                                                                                  align-items:start;
+                                                                                                                                                  padding-top:0}
+                                                                                                                                                  .mm-faq article{
+                                                                                                                                                    border-bottom:1px solid #dce1ec}
+                                                                                                                                                    .mm-faq button{
+                                                                                                                                                      display:flex;
+                                                                                                                                                      justify-content:space-between;
+                                                                                                                                                      text-align:left;
+                                                                                                                                                      width:100%;
+                                                                                                                                                      padding:16px 0;
+                                                                                                                                                      gap:12px;
+                                                                                                                                                      font-size:17px;
+                                                                                                                                                      line-height:1.5}
+                                                                                                                                                      .mm-faq svg{
+                                                                                                                                                        transition:transform .15s}
+                                                                                                                                                        .mm-faq [aria-expanded=true] svg{
+                                                                                                                                                          transform:rotate(45deg)}
+                                                                                                                                                          .mm-faq article p{
+                                                                                                                                                            padding-bottom:18px}
+                                                                                                                                                            .mm-final{
+                                                                                                                                                              background:#352c91;
+                                                                                                                                                              color:white;
+                                                                                                                                                              text-align:center;
+                                                                                                                                                              padding:64px 0}
+                                                                                                                                                              .mm-final p{
+                                                                                                                                                                color:#e6e6ff;
+                                                                                                                                                                margin:14px 0 22px}
+                                                                                                                                                                .mm-final .mm-actions{
+                                                                                                                                                                  justify-content:center}
+                                                                                                                                                                  .mm-final .mm-primary{
+                                                                                                                                                                    background:white;
+                                                                                                                                                                    color:#363085}
+                                                                                                                                                                    .mm-final .mm-secondary{
+                                                                                                                                                                      background:transparent;
+                                                                                                                                                                      color:white}
+                                                                                                                                                                      .mm-footer{
+                                                                                                                                                                        display:grid;
+                                                                                                                                                                        grid-template-columns:2fr repeat(3,1fr);
+                                                                                                                                                                        gap:24px;
+                                                                                                                                                                        padding-block:45px}
+                                                                                                                                                                        .mm-footer h3{
+                                                                                                                                                                          font-size:16px;
+                                                                                                                                                                          margin-bottom:10px}
+                                                                                                                                                                          .mm-footer a{
+                                                                                                                                                                            width:fit-content;
+                                                                                                                                                                            display:flex}
+                                                                                                                                                                            .mm-footer .mm-secondary{
+                                                                                                                                                                              border:0;
+                                                                                                                                                                              padding-inline:0}
+                                                                                                                                                                              .mm-footer p{
+                                                                                                                                                                                max-width:30ch;
+                                                                                                                                                                                margin-top:10px}
+                                                                                                                                                                                .mm footer>small{
+                                                                                                                                                                                  display:block;
+                                                                                                                                                                                  border-top:1px solid #dddfea;
+                                                                                                                                                                                  padding:16px 0}
+                                                                                                                                                                                  .mm-skip{
+                                                                                                                                                                                    position:fixed;
+                                                                                                                                                                                    top:-90px;
+                                                                                                                                                                                    left:10px;
+                                                                                                                                                                                    background:white;
+                                                                                                                                                                                    z-index:50;
+                                                                                                                                                                                    padding:10px}
+                                                                                                                                                                                    .mm-skip:focus{
+                                                                                                                                                                                      top:5px}
+                                                                                                                                                                                      @media(max-width:1179px){
+                                                                                                                                                                                        .mm-toggle{
+                                                                                                                                                                                          display:grid;
+                                                                                                                                                                                          place-items:center;
+                                                                                                                                                                                          width:44px;
+                                                                                                                                                                                          height:44px}
+                                                                                                                                                                                          .mm-links{
+                                                                                                                                                                                            display:none;
+                                                                                                                                                                                            position:absolute;
+                                                                                                                                                                                            top:100%;
+                                                                                                                                                                                            inset-inline:0;
+                                                                                                                                                                                            background:white;
+                                                                                                                                                                                            padding:15px 24px;
+                                                                                                                                                                                            border-bottom:1px solid #dddfea;
+                                                                                                                                                                                            max-height:calc(100dvh - 72px);
+                                                                                                                                                                                            overflow:auto;
+                                                                                                                                                                                            overscroll-behavior:contain}
+                                                                                                                                                                                            .mm-links.is-open,.mm-links nav{
+                                                                                                                                                                                              display:grid;
+                                                                                                                                                                                              gap:0}
+                                                                                                                                                                                              .mm-links nav{
+                                                                                                                                                                                                margin:0}
+                                                                                                                                                                                                .mm-links .mm-actions{
+                                                                                                                                                                                                  padding:10px 0}
+                                                                                                                                                                                                }
+                                                                                                                                                                                                @media(max-width:900px){
+                                                                                                                                                                                                  .mm-grid{
+                                                                                                                                                                                                    grid-template-columns:repeat(2,1fr)}
+                                                                                                                                                                                                    .mm-hero{
+                                                                                                                                                                                                      gap:22px}
+                                                                                                                                                                                                      .mm-strip>div{
+                                                                                                                                                                                                        grid-template-columns:repeat(2,1fr)}
+                                                                                                                                                                                                      }
+                                                                                                                                                                                                      @media(max-width:700px){
+                                                                                                                                                                                                        .mm-wrap{
+                                                                                                                                                                                                          width:calc(100% - 36px)}
+                                                                                                                                                                                                          .mm-hero,.mm-benefits,.mm-faq,.mm-steps,.mm-grid{
+                                                                                                                                                                                                            grid-template-columns:1fr;
+                                                                                                                                                                                                            gap:22px}
+                                                                                                                                                                                                            .mm-hero{
+                                                                                                                                                                                                              padding-block:40px}
+                                                                                                                                                                                                              .mm-lead{
+                                                                                                                                                                                                                font-size:16px}
+                                                                                                                                                                                                                .mm-stage{
+                                                                                                                                                                                                                  margin-top:8px}
+                                                                                                                                                                                                                  .mm-strip span{
+                                                                                                                                                                                                                    justify-content:flex-start;
+                                                                                                                                                                                                                    font-size:13px}
+                                                                                                                                                                                                                    .mm-strip svg{
+                                                                                                                                                                                                                      width:16px}
+                                                                                                                                                                                                                      .mm-grid article{
+                                                                                                                                                                                                                        padding:20px}
+                                                                                                                                                                                                                        .mm-grid svg{
+                                                                                                                                                                                                                          margin-bottom:12px}
+                                                                                                                                                                                                                          .mm-footer{
+                                                                                                                                                                                                                            grid-template-columns:1fr 1fr}
+                                                                                                                                                                                                                            .mm-footer>div:first-child{
+                                                                                                                                                                                                                              grid-column:1/-1}
+                                                                                                                                                                                                                              .mm-faq{
+                                                                                                                                                                                                                                padding-top:0}
+                                                                                                                                                                                                                                .mm-navrow{
+                                                                                                                                                                                                                                  min-height:62px}
+                                                                                                                                                                                                                                  .mm-trust{
+                                                                                                                                                                                                                                    align-items:flex-start}
+                                                                                                                                                                                                                                    .mm-section{
+                                                                                                                                                                                                                                      padding-bottom:50px}
+                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                    @media(prefers-reduced-motion:reduce){
+                                                                                                                                                                                                                                      html:has(.mm){
+                                                                                                                                                                                                                                        scroll-behavior:auto}
+                                                                                                                                                                                                                                        .mm *{
+                                                                                                                                                                                                                                          transition:none!important}
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                        .mm-mobile-login{
+                                                                                                                                                                                                                                          display:none}
+                                                                                                                                                                                                                                          @media(max-width:1179px){
+                                                                                                                                                                                                                                            .mm-mobile-login{
+                                                                                                                                                                                                                                              display:block;
+                                                                                                                                                                                                                                              margin-left:auto}
+                                                                                                                                                                                                                                              .mm-navrow{
+                                                                                                                                                                                                                                                gap:6px}
+                                                                                                                                                                                                                                                .mm-mobile-login .mm-secondary{
+                                                                                                                                                                                                                                                  border:none;
+                                                                                                                                                                                                                                                  padding-inline:7px}
+                                                                                                                                                                                                                                                }
+.mm h1 {letter-spacing:-.035em;line-height:1.12}
+.mm h2 {letter-spacing:-.03em;line-height:1.18}
+.mm-stage {display:grid;justify-items:end}
+.mm-stage figcaption,.mm-stage .mm-preview {width:100%}
+.mm-stage .mm-preview {transform:rotate(-1deg)}
+.mm-tutor-slip {position:relative;margin:12px -14px -10px 0;display:flex;align-items:center;gap:12px;padding:11px 16px;background:white;border:1px solid #d7d9ed;border-radius:14px;box-shadow:0 6px 14px #38316612}
+.mm-tutor-slip strong,.mm-tutor-slip small {display:block}
+.mm-tutor-slip span,.mm-teaching p {display:flex;align-items:center;gap:6px}
+.mm-tutor-slip span {font-size:13px;color:#22634e}
+.mm-initial {display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;color:#53418a;background:#e4dbf6}
+.mm-primary svg {transition:transform .18s}
+.mm-primary:hover svg {transform:translate(2px,-1px)}
+.mm-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.mm-feature-wide {grid-column:span 2;display:flex;flex-direction:column}
+.mm-grid .mm-feature-wide:nth-child(2) {background:#eef6f2}
+.mm-feature-wide h3 {font-size:25px}
+.mm-match-demo,.mm-slot-demo {margin:18px 0 0;padding:12px 16px;background:#ffffffda;border:1px solid #d7deea;border-radius:10px}
+.mm-match-demo small,.mm-slot-demo small {color:#526079}
+.mm-match-demo>div,.mm-slot-demo>div {display:flex;align-items:center;gap:12px;margin-top:6px}
+.mm-match-demo span,.mm-slot-demo span {font-size:14px}
+.mm-match-demo svg {margin:0 0 0 auto;color:#306a55}
+.mm-slot-demo span {flex:1;text-align:center;color:#345b4b}
+.mm-slot-demo strong {display:block;background:#d9eee3;border-radius:4px}
+.mm-steps li {border-color:#cbc8eb}
+.mm-steps b {width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#e4e3fa;font-size:19px}
+.mm-role-stack {display:grid}
+.mm-role-stack>.mm-benefits {grid-area:1/1;transition:opacity .18s}
+.mm-benefits[aria-hidden=true] {visibility:hidden;opacity:0}
+.mm-benefits aside.mm-teaching {background:#f0eefb;color:#40356a}
+.mm-request {margin-top:14px;padding:12px 16px;background:white;border-radius:10px;border-left:3px solid #9d8add}
+.mm-request strong,.mm-request span {display:block}
+.mm-request span {font-size:14px;color:#79501b}
+.mm-subjects span {border-radius:5px;border:0}
+.mm-trust {background:#f6f7fb;border:0;border-radius:16px;padding:20px;margin-top:30px}
+.mm-faq [aria-expanded=true] svg {transform:none}
+.mm-faq button {min-height:52px}
+.mm-faq article p {line-height:1.65}
+.mm-footer {grid-template-columns:2fr 1fr 1fr}
+@media(min-width:901px){.mm-strip span+span{border-left:1px solid #dce0e9}}
+@media(max-width:900px){.mm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mm-feature-wide{grid-column:auto}}
+@media(max-width:700px){
+.mm-hero {padding-block:30px}
+.mm-stage {padding:12px 18px 16px}
+.mm-stage figcaption {margin-bottom:7px}
+.mm-sheet {padding:12px}
+.mm-sheet h2 {font-size:23px;margin-bottom:6px}
+.mm-previewhead {padding:8px 12px}
+.mm-tutor-slip {margin:8px 0 0;padding:7px 10px}
+.mm-hero .mm-primary,.mm-hero .mm-secondary {flex:1 1 190px;justify-content:center}
+.mm-grid {grid-template-columns:1fr;gap:9px;margin-top:20px}
+.mm-grid .mm-feature-small {display:flex;align-items:flex-start;gap:12px;padding:13px 15px}
+.mm-feature-small svg {width:19px;margin:3px 0}
+.mm-feature-small h3 {font-size:18px}
+.mm-feature-small p {margin-top:3px;font-size:15px}
+.mm-steps {gap:0;margin-top:20px}
+.mm-steps li {position:relative;border:0;border-left:2px solid #d6d3ef;margin-left:17px;padding:0 0 18px 26px}
+.mm-steps li:last-child {border-color:transparent;padding-bottom:0}
+.mm-steps b {position:absolute;left:-18px;top:0;width:34px;height:34px;font-size:15px}
+.mm-section {padding-block:44px}
+.mm-faq {padding-top:0}
+.mm-benefits aside {padding:18px}
+.mm-trust {padding:14px;gap:10px;margin-top:18px}
+.mm-footer {grid-template-columns:1fr 1fr;padding-block:28px;gap:16px}
+.mm-final {padding-block:44px}
+}
