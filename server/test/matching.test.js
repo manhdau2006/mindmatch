@@ -84,7 +84,7 @@ test('calculateMatchScore phản ánh trọng số tùy chỉnh và phạt vư�
 
 test('calculateMatchScore xử lý an toàn khi thiếu preference hoặc tutorProfile', () => {
   const noTutor = calculateMatchScore({ subjects: ['React'] }, null);
-  assert.equal(noTutor.score, 50);
+  assert.equal(noTutor.score, null);
 
   const noPref = calculateMatchScore(null, {
     subjects: ['IELTS'],
@@ -94,7 +94,27 @@ test('calculateMatchScore xử lý an toàn khi thiếu preference hoặc tutorP
     languages: ['Tiếng Việt'],
     availableSlots: ['sat_morning'],
   });
-  assert.ok(noPref.score >= 60 && noPref.score <= 100);
+  assert.equal(noPref.score, null);
+  assert.ok(Object.values(noPref.breakdown).every(score => score === null));
+});
+
+test('partial preferences normalize only comparable criteria, including real zeroes', () => {
+  const pref = { subjects: ['React'], maxBudget: 100, preferredMode: 'any' };
+  const profile = { subjects: ['React'], hourlyRate: 150 };
+  const result = calculateMatchScore(pref, profile);
+  assert.equal(result.score, 64); // 35 / (35 + 20)
+  assert.deepEqual(result.breakdown, { subject: 100, budget: 0, schedule: null, mode: null, experience: null });
+  assert.equal(calculateMatchScore(pref, { hourlyRate: 150 }).score, 0);
+  assert.equal(calculateMatchScore({ preferredMode: 'any', minExperienceYears: 0 }, profile).score, null);
+  assert.equal(calculateMatchScore({ ...pref, weights: { ...DEFAULT_WEIGHTS, subject: 0, budget: 0 } }, profile).score, null);
+});
+
+test('experience and language contribute independently when only one can be compared', () => {
+  const pref = { minExperienceYears: 4, languages: ['Tiếng Anh'] };
+  assert.equal(calculateMatchScore(pref, { experienceYears: 0 }).score, 0);
+  assert.equal(calculateMatchScore(pref, { experienceYears: 2 }).score, 50);
+  assert.equal(calculateMatchScore(pref, { languages: ['Tiếng Việt'] }).score, 0);
+  assert.equal(calculateMatchScore(pref, {}).score, null);
 });
 
 // ==================== 2. INTEGRATION TESTS: API + PRISMA ====================

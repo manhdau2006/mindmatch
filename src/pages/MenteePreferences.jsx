@@ -115,7 +115,7 @@ export default function MenteePreferences() {
           maxBudget: pref.maxBudget || 250000,
           unlimitedBudget: !pref.maxBudget && !pref.isDefault,
           minExperienceYears: pref.minExperienceYears ?? 0,
-          languages: pref.languages?.length ? pref.languages : ['Tiếng Việt'],
+          languages: pref.languages ?? [],
           preferredSlots: pref.preferredSlots || [],
           sessionsPerWeek: pref.sessionsPerWeek || 2,
           weights: pref.weights || { ...DEFAULT_WEIGHTS },

@@ -30,18 +30,7 @@ export function normalizeWeights(raw) {
 
   if (sum <= 0) return { ...DEFAULT_WEIGHTS };
 
-  const normalized = {};
-  let running = 0;
-  WEIGHT_KEYS.forEach((key, idx) => {
-    if (idx === WEIGHT_KEYS.length - 1) {
-      normalized[key] = Math.max(0, 100 - running);
-    } else {
-      const pct = Math.round((parsed[key] / sum) * 100);
-      normalized[key] = pct;
-      running += pct;
-    }
-  });
-  return normalized;
+  return Object.fromEntries(WEIGHT_KEYS.map(key => [key, parsed[key] * 100 / sum]));
 }
 
 function formatVnd(amount) {
@@ -49,13 +38,10 @@ function formatVnd(amount) {
 }
 
 function scoreSubjects(prefSubjects, tutorSubjects) {
-  const wanted = (prefSubjects || []).filter(Boolean);
-  const offered = (tutorSubjects || []).filter(Boolean);
-  if (!wanted.length) {
-    return { score: 75, matched: [], reason: null };
-  }
-  if (!offered.length) {
-    return { score: 0, matched: [], reason: null };
+  const wanted = (prefSubjects || []).filter(normalizeText);
+  const offered = (tutorSubjects || []).filter(normalizeText);
+  if (!wanted.length || !offered.length) {
+    return { score: null, matched: [], reason: null };
   }
 
   const offeredNorm = offered.map((s) => ({ raw: s, norm: normalizeText(s) }));
@@ -87,10 +73,9 @@ function scoreSubjects(prefSubjects, tutorSubjects) {
 }
 
 function scoreBudget(maxBudget, hourlyRate) {
-  if (!maxBudget || maxBudget <= 0) {
-    return { score: 85, reason: hourlyRate ? `Học phí ${formatVnd(hourlyRate)}/giờ` : null };
+  if (!Number.isFinite(maxBudget) || maxBudget <= 0 || !Number.isFinite(hourlyRate) || hourlyRate < 0) {
+    return { score: null, reason: null };
   }
-  if (!hourlyRate) return { score: 50, reason: null };
   if (hourlyRate <= maxBudget) {
     return { score: 100, reason: `Học phí ${formatVnd(hourlyRate)}/giờ trong ngân sách` };
   }
@@ -105,11 +90,8 @@ function scoreBudget(maxBudget, hourlyRate) {
 function scoreSchedule(preferredSlots, availableSlots) {
   const pref = (preferredSlots || []).filter(Boolean);
   const avail = new Set((availableSlots || []).filter(Boolean));
-  if (!pref.length) {
-    return { score: 75, overlap: [], reason: null };
-  }
-  if (!avail.size) {
-    return { score: 45, overlap: [], reason: null };
+  if (!pref.length || !avail.size) {
+    return { score: null, overlap: [], reason: null };
   }
 
   const overlap = pref.filter((slot) => avail.has(slot));
@@ -121,21 +103,18 @@ function scoreSchedule(preferredSlots, availableSlots) {
   return { score, overlap, reason };
 }
 
-function scoreModeAndLocation(prefMode, prefLocation, tutorMode, tutorLocation) {
-  const mode = prefMode || 'any';
-  const tMode = tutorMode || 'online';
+function scoreModeAndLocation(mode, prefLocation, tMode, tutorLocation) {
   const sameLocation =
     prefLocation &&
     tutorLocation &&
     (normalizeText(prefLocation).includes(normalizeText(tutorLocation)) ||
       normalizeText(tutorLocation).includes(normalizeText(prefLocation)));
 
-  if (mode === 'any') {
-    return {
-      score: sameLocation ? 100 : 90,
-      reason: sameLocation ? `Cùng khu vực ${tutorLocation}` : null,
-    };
+  if (!mode || mode === 'any') {
+    if (!prefLocation || !tutorLocation) return { score: null, reason: null };
+    return { score: sameLocation ? 100 : 90, reason: sameLocation ? `Cùng khu vực ${tutorLocation}` : null };
   }
+  if (!tMode) return { score: null, reason: null };
 
   if (mode === 'online') {
     if (tMode === 'online' || tMode === 'hybrid') {
@@ -146,7 +125,7 @@ function scoreModeAndLocation(prefMode, prefLocation, tutorMode, tutorLocation) 
 
   if (mode === 'offline') {
     if (tMode === 'offline' || tMode === 'hybrid') {
-      if (!prefLocation || sameLocation) {
+      if (!prefLocation || !tutorLocation || sameLocation) {
         return {
           score: 100,
           reason: tutorLocation ? `Học trực tiếp tại ${tutorLocation}` : 'Hỗ trợ học trực tiếp',
@@ -165,22 +144,19 @@ function scoreModeAndLocation(prefMode, prefLocation, tutorMode, tutorLocation) 
 }
 
 function scoreExperienceAndLanguages(minExp, prefLanguages, tutorExp, tutorLanguages, rating) {
-  const reqExp = Number(minExp) || 0;
-  const actualExp = Number(tutorExp) || 0;
-  const expScore = reqExp <= 0 || actualExp >= reqExp ? 100 : Math.round((actualExp / reqExp) * 100);
-
+  const hasExp = minExp > 0 && Number.isFinite(tutorExp) && tutorExp >= 0;
+  const expScore = hasExp ? Math.min(100, Math.round(tutorExp / minExp * 100)) : null;
   const reqLangs = (prefLanguages || []).map(normalizeText).filter(Boolean);
   const availLangs = new Set((tutorLanguages || []).map(normalizeText).filter(Boolean));
-  let langScore = 100;
-  if (reqLangs.length) {
-    const hits = reqLangs.filter((l) => availLangs.has(l)).length;
-    langScore = Math.round((hits / reqLangs.length) * 100);
-  }
-
-  const score = Math.round(expScore * 0.65 + langScore * 0.35);
+  const langScore = reqLangs.length && availLangs.size
+    ? Math.round(reqLangs.filter(l => availLangs.has(l)).length / reqLangs.length * 100)
+    : null;
+  const score = expScore !== null && langScore !== null
+    ? Math.round(expScore * 0.65 + langScore * 0.35)
+    : expScore ?? langScore;
   let reason = null;
-  if (actualExp >= Math.max(2, reqExp)) {
-    reason = `${actualExp} năm kinh nghiệm${rating ? ` • ${Number(rating).toFixed(1)}★` : ''}`;
+  if (hasExp && tutorExp >= Math.max(2, minExp)) {
+    reason = `${tutorExp} năm kinh nghiệm${rating ? ` • ${Number(rating).toFixed(1)}★` : ''}`;
   }
   return { score, reason };
 }
@@ -189,35 +165,25 @@ function scoreExperienceAndLanguages(minExp, prefLanguages, tutorExp, tutorLangu
  * Tính điểm tương thích (0–100) giữa nguyện vọng Mentee và hồ sơ Tutor.
  */
 export function calculateMatchScore(preference, tutorProfile) {
-  if (!tutorProfile) {
-    return {
-      score: 50,
-      weights: { ...DEFAULT_WEIGHTS },
-      breakdown: { subject: 50, budget: 50, schedule: 50, mode: 50, experience: 50 },
-      matchedSubjects: [],
-      overlappingSlots: [],
-      reasons: ['Hồ sơ đang cập nhật'],
-    };
-  }
-
-  const pref = preference || {};
+  const pref = preference?.isDefault ? {} : preference || {};
+  const profile = tutorProfile || {};
   const weights = normalizeWeights(pref.weights);
 
-  const subjectRes = scoreSubjects(pref.subjects, tutorProfile.subjects);
-  const budgetRes = scoreBudget(pref.maxBudget, tutorProfile.hourlyRate);
-  const scheduleRes = scoreSchedule(pref.preferredSlots, tutorProfile.availableSlots);
+  const subjectRes = scoreSubjects(pref.subjects, profile.subjects);
+  const budgetRes = scoreBudget(pref.maxBudget, profile.hourlyRate);
+  const scheduleRes = scoreSchedule(pref.preferredSlots, profile.availableSlots);
   const modeRes = scoreModeAndLocation(
     pref.preferredMode,
     pref.location,
-    tutorProfile.teachingMode,
-    tutorProfile.location
+    profile.teachingMode,
+    profile.location
   );
   const expRes = scoreExperienceAndLanguages(
     pref.minExperienceYears,
     pref.languages,
-    tutorProfile.experienceYears,
-    tutorProfile.languages,
-    tutorProfile.rating
+    profile.experienceYears,
+    profile.languages,
+    profile.rating
   );
 
   const breakdown = {
@@ -228,26 +194,25 @@ export function calculateMatchScore(preference, tutorProfile) {
     experience: expRes.score,
   };
 
-  const weighted =
-    (breakdown.subject * weights.subject +
-      breakdown.budget * weights.budget +
-      breakdown.schedule * weights.schedule +
-      breakdown.mode * weights.mode +
-      breakdown.experience * weights.experience) /
-    100;
-
-  const score = Math.max(0, Math.min(100, Math.round(weighted)));
+  const available = WEIGHT_KEYS.filter(key => breakdown[key] !== null);
+  const totalWeight = available.reduce((sum, key) => sum + weights[key], 0);
+  const effectiveWeights = Object.fromEntries(WEIGHT_KEYS.map(key => [
+    key, totalWeight && breakdown[key] !== null ? weights[key] / totalWeight * 100 : 0,
+  ]));
+  const score = totalWeight
+    ? Math.round(available.reduce((sum, key) => sum + breakdown[key] * weights[key], 0) / totalWeight)
+    : null;
   const reasons = [subjectRes.reason, budgetRes.reason, scheduleRes.reason, modeRes.reason, expRes.reason]
     .filter(Boolean)
     .slice(0, 4);
 
-  if (!reasons.length && tutorProfile.headline) {
-    reasons.push(tutorProfile.headline);
+  if (!reasons.length && profile.headline) {
+    reasons.push(profile.headline);
   }
 
   return {
     score,
-    weights,
+    weights: effectiveWeights,
     breakdown,
     matchedSubjects: subjectRes.matched,
     overlappingSlots: scheduleRes.overlap,

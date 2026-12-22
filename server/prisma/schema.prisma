@@ -137,7 +137,7 @@ model Match {
   tutor User @relation("TutorMatches", fields: [tutorId], references: [id])
   bookings Booking[]
   status      MentoringStatus @default(active)
-  matchScore  Int             @default(0)
+  matchScore  Int?
   mentorNotes String          @default("")
   progress    Int             @default(0)
   matchedAt   DateTime        @default(now())

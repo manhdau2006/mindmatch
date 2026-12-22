@@ -35,6 +35,7 @@ import {
   fetchMatches,
   fetchMe,
   formatDateVi,
+  formatMatchScore,
   formatSlotLabel,
   formatVnd,
   sendInteraction,
@@ -57,21 +58,23 @@ function MatchScoreBreakdown({ breakdown }) {
         Chi tiết điểm tương thích
       </div>
       {Object.entries(WEIGHT_LABELS).map(([key, meta]) => {
-        const val = breakdown[key] ?? 0;
+        const val = breakdown[key];
         return (
           <div key={key} className="space-y-1">
             <div className="flex justify-between text-xs">
               <span className="text-slate-600">{meta.label}</span>
-              <span className="font-bold text-slate-800">{val}%</span>
+              <span className="font-bold text-slate-800">{Number.isFinite(val) ? `${val}%` : 'Chưa có dữ liệu'}</span>
             </div>
-            <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${
-                  val >= 80 ? 'bg-emerald-500' : val >= 50 ? 'bg-indigo-500' : 'bg-amber-400'
-                }`}
-                style={{ width: `${val}%` }}
-              />
-            </div>
+            {Number.isFinite(val) && (
+              <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    val >= 80 ? 'bg-emerald-500' : val >= 50 ? 'bg-indigo-500' : 'bg-amber-400'
+                  }`}
+                  style={{ width: `${val}%` }}
+                />
+              </div>
+            )}
           </div>
         );
       })}
@@ -172,7 +175,7 @@ export default function Matcher() {
         setLastPassedUser(null);
         setMatchModal({
           partner: res.partner || candidate,
-          matchScore: res.matchScore ?? candidate.matchScore,
+          matchScore: res.matchScore,
           conversationId: res.conversationId,
         });
       } else {
@@ -323,8 +326,10 @@ export default function Matcher() {
             <div
               className={`px-3 py-1.5 rounded-2xl border text-center ${scoreBadgeStyle(item.matchScore)}`}
             >
-              <div className="text-lg font-extrabold leading-none">{item.matchScore}%</div>
-              <div className="text-[10px] font-semibold mt-0.5">Phù hợp</div>
+              <div className={item.matchScore == null ? 'max-w-28 text-xs font-bold' : 'text-lg font-extrabold leading-none'}>
+                {formatMatchScore(item.matchScore)}
+              </div>
+              {item.matchScore != null && <div className="text-[10px] font-semibold mt-0.5">Phù hợp</div>}
             </div>
             {item.likedMe && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 animate-pulse">
@@ -982,7 +987,7 @@ export default function Matcher() {
                           <span
                             className={`text-xs font-extrabold px-2.5 py-1 rounded-xl border ${scoreBadgeStyle(item.matchScore)}`}
                           >
-                            {item.matchScore}%
+                            {formatMatchScore(item.matchScore)}
                           </span>
                         </div>
 
@@ -1057,7 +1062,7 @@ export default function Matcher() {
                               'Đang chờ đối phương phản hồi'}
                           </p>
                           <span className="text-[11px] font-semibold text-indigo-600">
-                            Độ phù hợp: {item.matchScore}%
+                            Độ phù hợp: {formatMatchScore(item.matchScore)}
                           </span>
                         </div>
                       </div>
@@ -1116,7 +1121,7 @@ export default function Matcher() {
                       <span
                         className={`text-xs font-extrabold px-2.5 py-1 rounded-xl border ${scoreBadgeStyle(m.matchScore)}`}
                       >
-                        {m.matchScore}%
+                        {formatMatchScore(m.matchScore)}
                       </span>
                     </div>
 
@@ -1229,7 +1234,7 @@ export default function Matcher() {
           <div className="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl text-center space-y-5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Ghép đôi thành công • {matchModal.matchScore}% tương thích</span>
+              <span>Ghép đôi thành công • {formatMatchScore(matchModal.matchScore, ' tương thích')}</span>
             </div>
 
             <div className="flex items-center justify-center gap-4">

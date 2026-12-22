@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MessageSquare, Inbox, GraduationCap } from 'lucide-react';
+import { formatMatchScore } from '../../lib/matchingApi';
 import UserAvatar from '../UserAvatar';
 import { formatVietnam, shortDate, time } from '../../lib/dashboardUtils';
 import { action, card } from './Overview';
@@ -134,7 +135,7 @@ export function SuggestedTutors({ tutors }) {
               <div className="min-w-0">
                 <p className="truncate font-bold">{person.name || 'Gia sư'}</p>
                 <p className="truncate text-slate-600">{person.tutorProfile?.subjects?.join(' · ')}</p>
-                {Number.isFinite(person.matchScore) && <p className="text-xs font-semibold text-indigo-700">Phù hợp {person.matchScore}%</p>}
+                <p className="text-xs font-semibold text-indigo-700">{formatMatchScore(person.matchScore, ' phù hợp')}</p>
               </div>
             </Link>
           ))}

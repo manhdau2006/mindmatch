@@ -1,0 +1,3 @@
+ALTER TABLE "matches"
+  ALTER COLUMN "matchScore" DROP NOT NULL,
+  ALTER COLUMN "matchScore" DROP DEFAULT;

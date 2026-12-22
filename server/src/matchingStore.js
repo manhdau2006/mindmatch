@@ -146,7 +146,7 @@ export async function upsertMenteePreference(userId, body = {}) {
     location: location || null,
     maxBudget,
     minExperienceYears,
-    languages: languages.length ? languages : ['Tiếng Việt'],
+    languages,
     preferredSlots,
     sessionsPerWeek,
     weights,
@@ -264,7 +264,7 @@ export async function discoverCandidates(user, filters = {}) {
   const maxRate = filters.maxRate ? Number(filters.maxRate) : null;
   const minExperience = filters.minExperience ? Number(filters.minExperience) : null;
   const minRating = filters.minRating ? Number(filters.minRating) : null;
-  const minScore = filters.minScore ? Number(filters.minScore) : null;
+  const minScore = filters.minScore == null || filters.minScore === '' ? null : Number(filters.minScore);
 
   const filtered = enriched.filter((item) => {
     const tp = item.tutorProfile;
@@ -312,7 +312,7 @@ export async function discoverCandidates(user, filters = {}) {
       if (Number.isFinite(minRating) && minRating > 0 && !(tp.rating >= minRating)) return false;
     }
 
-    if (Number.isFinite(minScore) && minScore > 0 && item.matchScore < minScore) return false;
+    if (Number.isFinite(minScore) && minScore >= 0 && (item.matchScore === null || item.matchScore < minScore)) return false;
 
     return true;
   });
@@ -333,7 +333,7 @@ export async function discoverCandidates(user, filters = {}) {
       return (b.tutorProfile?.experienceYears ?? 0) - (a.tutorProfile?.experienceYears ?? 0);
     }
     // default: score desc, likedMe desc, rating desc
-    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (b.matchScore !== a.matchScore) return (b.matchScore ?? -1) - (a.matchScore ?? -1);
     if (a.likedMe !== b.likedMe) return a.likedMe ? -1 : 1;
     return (b.tutorProfile?.rating ?? 0) - (a.tutorProfile?.rating ?? 0);
   });
@@ -589,6 +589,7 @@ export async function listMatchesForUser(user) {
 
   const side = isStudent ? 'tutor' : 'student';
   const eligible = new Set(await eligiblePartners(matches.map(m => m[side]), side));
+  const ownProfile = !isStudent && matches.length ? await currentTutorProfile(user) : null;
   return matches.filter(m => eligible.has(m[side])).map((m) => {
     const partner = isStudent ? m.tutor : m.student;
     return {
@@ -596,7 +597,7 @@ export async function listMatchesForUser(user) {
       studentId: m.studentId,
       tutorId: m.tutorId,
       status: m.status,
-      matchScore: m.matchScore,
+      matchScore: calculateMatchScore(m.student.menteePreference, isStudent ? m.tutor.tutorProfile : ownProfile).score,
       progress: m.progress,
       mentorNotes: isStudent ? undefined : m.mentorNotes,
       matchedAt: m.matchedAt,
@@ -664,12 +665,13 @@ export async function getMyMentees(tutorUser, { status, q } = {}) {
   });
   const convMap = new Map(conversations.map((c) => [c.studentId, c.id]));
 
+  const tutorProfile = matches.length ? await currentTutorProfile(tutorUser) : null;
   const allItems = matches.map((m) => ({
     id: m.id,
     studentId: m.studentId,
     tutorId: m.tutorId,
     status: m.status,
-    matchScore: m.matchScore,
+    matchScore: calculateMatchScore(m.student.menteePreference, tutorProfile).score,
     mentorNotes: m.mentorNotes,
     progress: m.progress,
     matchedAt: m.matchedAt,

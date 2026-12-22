@@ -1,5 +1,9 @@
 import { apiFetch } from './chatApi';
 
+export function formatMatchScore(score, suffix = '') {
+  return Number.isFinite(score) ? `${score}%${suffix}` : 'Chưa đủ dữ liệu để đánh giá';
+}
+
 export const SUBJECT_OPTIONS = [
   'React',
   'Frontend',

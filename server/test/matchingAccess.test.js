@@ -4,7 +4,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { prisma } from '../src/db.js';
 import { requireFirebaseAuth } from '../src/auth.js';
-import { discoverCandidates, recordInteraction, undoInteraction } from '../src/matchingStore.js';
+import { discoverCandidates, listMatchesForUser, recordInteraction, undoInteraction } from '../src/matchingStore.js';
 import { matchingRoutes } from '../src/routes/matching.js';
 
 test('matching refuses a demo identity without a Firebase token', async () => {
@@ -102,4 +102,34 @@ test('pass, undo, one-sided like and mutual superlike use the same student/tutor
   assert.equal(result.conversation.id, 3);
   assert.equal(result.match.source, 'matcher');
   await assert.rejects(undoInteraction(1, 2), { status: 409 });
+});
+
+test('discovery ranks zero above missing and both roles recalculate saved pair scores', async t => {
+  const app = initializeApp({ projectId: 'demo-mindmatch' });
+  t.after(() => deleteApp(app));
+  t.mock.method(getFirestore(), 'getAll', async (...refs) => refs.map(() => ({ data: () => ({
+    status: 'approved', reviewedAt: Timestamp.now(), reviewerUid: 'admin',
+  }) })));
+  const tutor = { id: 7, role: 'tutor', firebaseUid: 'mentor', tutorProfile: { subjects: ['React'] } };
+  const students = [null, { subjects: ['Python'] }, { subjects: ['React'] }].map((menteePreference, i) => ({
+    id: i + 1, firebaseUid: 'student-' + i, role: 'student', menteePreference,
+  }));
+  const stub = stubFor(t);
+  stub(prisma.user, 'findMany', async () => students);
+  stub(prisma.tutorProfile, 'findUnique', async () => tutor.tutorProfile);
+  stub(prisma.matchInteraction, 'findMany', async () => []);
+  stub(prisma.match, 'findMany', async ({ where, include }) => include
+    ? students.filter(s => !where.studentId || s.id === where.studentId)
+      .map(student => ({ student, tutor, matchScore: 82 }))
+    : []);
+  stub(prisma.conversation, 'findMany', async () => []);
+
+  const scores = async filters => (await discoverCandidates(tutor, filters)).candidates.map(c => c.matchScore);
+  assert.deepEqual(await scores({}), [100, 0, null]);
+  assert.deepEqual(await scores({ minScore: '0' }), [100, 0]);
+  assert.deepEqual(await scores({ minScore: '60' }), [100]);
+  assert.deepEqual((await listMatchesForUser(tutor)).map(m => m.matchScore), [null, 0, 100]);
+  for (const [i, expected] of [null, 0, 100].entries()) {
+    assert.equal((await listMatchesForUser(students[i]))[0].matchScore, expected);
+  }
 });

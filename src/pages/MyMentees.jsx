@@ -30,6 +30,7 @@ import {
   fetchMe,
   fetchMyMentees,
   formatDateVi,
+  formatMatchScore,
   updateMenteeGoal,
   updateMenteeMatch,
 } from '../lib/matchingApi';
@@ -410,7 +411,7 @@ export default function MyMentees() {
                                 {item.student.name}
                               </h3>
                               <span className="text-[11px] font-extrabold text-indigo-600">
-                                {item.matchScore}%
+                                {formatMatchScore(item.matchScore)}
                               </span>
                             </div>
 
@@ -457,7 +458,7 @@ export default function MyMentees() {
                               {selectedMentee.student.name}
                             </h2>
                             <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              Match {selectedMentee.matchScore}%
+                              Match {formatMatchScore(selectedMentee.matchScore)}
                             </span>
                           </div>
                           <p className="text-xs text-slate-500 mt-0.5">
