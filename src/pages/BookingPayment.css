@@ -368,3 +368,13 @@
     flex-basis: 100%;
   }
 }
+
+.booking-page .request-sent:disabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #047857;
+  color: white;
+  cursor: default;
+  opacity: 1;
+}

@@ -34,7 +34,7 @@ test('frontend identity boundaries', async (t) => {
   const { default: Messages } = await server.ssrLoadModule('/src/pages/Messages/Messages.jsx');
   let socket;
   globalThis.newSocket = ({ auth }) => {
-    socket = { auth, on() {}, disconnect() { this.closed = true; } };
+    socket = { auth, on() {}, off() {}, disconnect() { this.closed = true; } };
     return socket;
   };
   const render = async (Page, user) => {

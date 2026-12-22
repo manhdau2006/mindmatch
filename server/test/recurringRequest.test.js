@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../src/db.js";
+import { bookingRoutes } from "../src/routes/bookings.js";
+import { joinRooms } from "../src/chat.js";
 import { demoEnabled } from "../src/bookingService.js";
 import { vietnamDate } from "../src/recurrence.js";
 import { createRecurringRequest, payAcceptanceFee } from "../src/recurringBookingService.js";
@@ -36,25 +38,51 @@ test("token-mode requests remain pending and preserve booking and payment checks
     endTime: "15:00",
   };
   const created = [];
+  const deliveries = [];
+  const router = bookingRoutes({
+    to(rooms) {
+      return { emit: (event, data) => {
+        assert.equal(created[0].status, data.status);
+        deliveries.push({ rooms, event, data });
+      } };
+    },
+  });
+  const handle = async (path, role, userId, body) => {
+    let response;
+    const route = router.stack.find(layer => layer.route?.path === path && layer.route.methods.post);
+    await route.route.stack[0].handle({ user: { role }, userId, params: { id: "request" }, body }, {
+      status() { return this; },
+      json(value) { response = value; },
+    });
+    return response;
+  };
   const db = {
     $queryRaw: async () => [],
     match: { findUnique: async () => match },
     paymentConfig: { upsert: async () => ({ acceptanceFeeVnd: 20000 }) },
+    transaction: { update: async () => {}, updateMany: async () => ({ count: 0 }) },
     booking: {
       findMany: async () => created,
+      updateMany: async () => ({ count: 0 }),
+      findUnique: async () => created[0],
+      update: async ({ data }) => Object.assign(created[0], data),
       create: async ({ data }) => {
-        created.push(data);
-        return data;
+        const booking = { ...data, id: "request", match };
+        created.push(booking);
+        return booking;
       },
     },
   };
   const originalFind = prisma.match.findUnique;
   const originalTransaction = prisma.$transaction;
   prisma.match.findUnique = db.match.findUnique;
+  const originalConversations = prisma.conversation.findMany;
+  prisma.conversation.findMany = async () => [];
   prisma.$transaction = async (callback) => callback(db);
   t.after(() => {
     prisma.match.findUnique = originalFind;
     prisma.$transaction = originalTransaction;
+    prisma.conversation.findMany = originalConversations;
   });
 
   assert.equal(demoEnabled(), false);
@@ -65,7 +93,7 @@ test("token-mode requests remain pending and preserve booking and payment checks
   await assert.rejects(createRecurringRequest(1, body), { status: 403 });
   match.active = true;
 
-  const booking = await createRecurringRequest(1, body);
+  const booking = await handle("/requests", "student", 1, body);
   assert.equal(booking.status, "pending_tutor");
   assert.equal(booking.confirmedAt, undefined);
   assert.equal(booking.transaction.create.payerId, 2);
@@ -73,6 +101,18 @@ test("token-mode requests remain pending and preserve booking and payment checks
   assert.equal(booking.transaction.create.status, "pending");
   await assert.rejects(createRecurringRequest(1, body), { status: 409 });
   assert.equal(created.length, 1);
+
+  for (const userId of [1, 2]) {
+    const rooms = [];
+    await joinRooms({ data: { userId }, join: room => rooms.push(room) }, error => assert.ifError(error));
+    assert.equal(rooms[0], `user:${userId}`);
+  }
+  await assert.rejects(handle("/:id/reject", "tutor", 99, {}), { status: 403 });
+  await handle("/:id/reject", "tutor", 2, { reason: "Unavailable" });
+  assert.deepEqual(deliveries, [
+    { rooms: ["user:1", "user:2"], event: "booking_updated", data: { actorId: 1, bookingId: "request", status: "pending_tutor" } },
+    { rooms: ["user:1", "user:2"], event: "booking_updated", data: { actorId: 2, bookingId: "request", status: "rejected" } },
+  ]);
 
   await assert.rejects(payAcceptanceFee(2, "request", {
     outcome: "success", attemptId: "attempt-123456789",

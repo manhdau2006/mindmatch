@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
+import { Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { API_URL, apiFetch } from "../lib/chatApi";
+import { API_URL, apiFetch, socketAuth } from "../lib/chatApi";
 import ReviewModal from "../components/ReviewModal";
 import { AccountBannedCard, LoginRequiredCard } from "../components/AuthStateCard";
 import {
@@ -117,7 +118,6 @@ export function RecurringRequestForm({
   request,
   onAction,
   busy,
-  onSent,
 }) {
   const offered = match.tutor.weeklySchedule;
   const [selectedDays, setSelectedDays] = useState(
@@ -130,19 +130,26 @@ export function RecurringRequestForm({
   );
   const [endDate, setEndDate] = useState("");
   const [validationError, setValidationError] = useState("");
-  const submitBlockedMessage = busy ? "Đang xử lý thao tác đặt lịch. Vui lòng chờ." : "";
+  const [submission, setSubmission] = useState("idle");
+  const submitting = useRef(false);
+  const sent = submission === "sent";
+
+  function edit(setValue, value) {
+    setValue(value);
+    setSubmission("idle");
+    setValidationError("");
+  }
 
   function toggleDay(day) {
-    setSelectedDays((current) =>
+    edit(setSelectedDays, (current) =>
       current.includes(day)
         ? current.filter((value) => value !== day)
         : [...current, day].sort((a, b) => a - b),
     );
-    setValidationError("");
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    if (submitBlockedMessage) return;
+    if (busy || submitting.current || sent || !offered) return;
     if (selectedDays.length === 0) {
       setValidationError("Chọn ít nhất một thứ trong lịch rảnh của gia sư.");
       return;
@@ -158,17 +165,25 @@ export function RecurringRequestForm({
       return;
     }
     setValidationError("");
-    onAction(async () => {
-      const result = await request("/requests", "POST", {
-        matchId: match.id,
-        weekdays: selectedDays,
-        startTime,
-        endTime,
-        startDate,
-        ...(endDate ? { endDate } : {}),
-      });
-      onSent(result);
-    });
+    submitting.current = true;
+    setSubmission("sending");
+    try {
+      const result = await onAction(async () => {
+        const booking = await request("/requests", "POST", {
+          matchId: match.id,
+          weekdays: selectedDays,
+          startTime,
+          endTime,
+          startDate,
+          ...(endDate ? { endDate } : {}),
+        });
+        setSubmission("sent");
+        return booking;
+      }, (error) => setValidationError(error.message || "Không thể gửi yêu cầu đặt chỗ. Vui lòng thử lại."));
+      if (!result) setSubmission("idle");
+    } finally {
+      submitting.current = false;
+    }
   }
 
   if (!offered)
@@ -211,7 +226,7 @@ export function RecurringRequestForm({
               min={offered.startTime}
               max={offered.endTime}
               value={startTime}
-              onChange={(event) => setStartTime(event.target.value)}
+              onChange={(event) => edit(setStartTime, event.target.value)}
             />
           </label>
           <label>
@@ -222,7 +237,7 @@ export function RecurringRequestForm({
               min={offered.startTime}
               max={offered.endTime}
               value={endTime}
-              onChange={(event) => setEndTime(event.target.value)}
+              onChange={(event) => edit(setEndTime, event.target.value)}
             />
           </label>
           <label>
@@ -232,7 +247,7 @@ export function RecurringRequestForm({
               type="date"
               min={todayVietnam()}
               value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
+              onChange={(event) => edit(setStartDate, event.target.value)}
             />
           </label>
         </div>
@@ -242,7 +257,7 @@ export function RecurringRequestForm({
             type="date"
             min={startDate}
             value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
+            onChange={(event) => edit(setEndDate, event.target.value)}
           />
         </label>
         <p className="recurrence-preview">
@@ -262,18 +277,17 @@ export function RecurringRequestForm({
             {validationError}
           </p>
         )}
-        {submitBlockedMessage && (
-          <p id="recurring-request-blocked" className="schedule-hint" role="status">
-            {submitBlockedMessage}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={Boolean(submitBlockedMessage)}
-          aria-describedby={submitBlockedMessage ? "recurring-request-blocked" : undefined}
-        >
-          Gửi yêu cầu đặt chỗ
-        </button>
+        <div aria-live="polite">
+          <button
+            type="submit"
+            className={sent ? "request-sent" : undefined}
+            disabled={busy || submission !== "idle"}
+            aria-busy={submission === "sending"}
+          >
+            {sent ? <><Check size={18} aria-hidden="true" />Gửi yêu cầu đặt chỗ thành công</>
+              : submission === "sending" ? "Đang gửi yêu cầu..." : "Gửi yêu cầu đặt chỗ"}
+          </button>
+        </div>
       </fieldset>
     </form>
   );
@@ -725,45 +739,50 @@ function BookingSession({ currentUser, demoUI, demoId }) {
     };
   }, [load]);
   useEffect(() => {
+    if (!reviewAuth) return;
     let active = true;
-    let socket;
-    getAuth()
-      .then((auth) => {
-        if (!active || (!auth.userId && !auth.token)) return;
-        socket = io(API_URL, { auth });
-        socket.on("account_banned", () => {
-          if (!active) return;
-          loadVersion.current++;
-          setMe(null);
-          setReviewTarget(null);
-          setError("Tài khoản đã bị khóa");
-        });
-        socket.on("booking_updated", () =>
-          load().catch((error) => {
-            if (active) setError(error.message);
-          }),
-        );
-      })
-      .catch((error) => {
+    const socket = io(API_URL, { auth: socketAuth(reviewAuth) });
+    const refresh = () => {
+      if (!active) return;
+      load().catch((error) => {
         if (active) setError(error.message);
       });
+    };
+    const banned = () => {
+      if (!active) return;
+      loadVersion.current++;
+      setMe(null);
+      setReviewTarget(null);
+      setError("Tài khoản đã bị khóa");
+    };
+    socket.on("account_banned", banned);
+    socket.on("booking_updated", refresh);
+    socket.on("connect", refresh);
     return () => {
       active = false;
-      socket?.disconnect();
+      socket.off("account_banned", banned);
+      socket.off("booking_updated", refresh);
+      socket.off("connect", refresh);
+      socket.disconnect();
     };
-  }, [getAuth, load]);
+  }, [reviewAuth, load]);
 
-  async function act(task) {
+  async function act(task, onError = (error) => setError(error.message)) {
     if (actionRef.current) return null;
     actionRef.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await task();
-      await load();
+      // A saved request remains successful even if the list refresh fails.
+      try {
+        await load();
+      } catch (error) {
+        setError(error.message);
+      }
       return result;
     } catch (error) {
-      setError(error.message);
+      onError(error);
       return null;
     } finally {
       actionRef.current = false;
@@ -904,11 +923,6 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                   request={request}
                   onAction={act}
                   busy={busy}
-                  onSent={() =>
-                    setNotice(
-                      "Đã gửi yêu cầu. Gia sư sẽ xem lịch và thanh toán phí nhận lớp để xác nhận.",
-                    )
-                  }
                 />
               )}
             </section>
