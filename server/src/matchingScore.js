@@ -87,7 +87,12 @@ function scoreBudget(maxBudget, hourlyRate) {
   return { score, reason: overRatio <= 0.15 ? 'Học phí gần sát ngân sách' : null };
 }
 
-function scoreSchedule(preferredSlots, availableSlots) {
+function scoreSchedule(preference, profile) {
+  const { preferredSlots, weeklySchedule: wanted } = preference;
+  const { availableSlots, weeklySchedule: offered } = profile;
+  if (wanted && offered && (wanted.endTime <= offered.startTime || offered.endTime <= wanted.startTime)) {
+    return { score: 0, overlap: [], reason: null };
+  }
   const pref = (preferredSlots || []).filter(Boolean);
   const avail = new Set((availableSlots || []).filter(Boolean));
   if (!pref.length || !avail.size) {
@@ -171,7 +176,7 @@ export function calculateMatchScore(preference, tutorProfile) {
 
   const subjectRes = scoreSubjects(pref.subjects, profile.subjects);
   const budgetRes = scoreBudget(pref.maxBudget, profile.hourlyRate);
-  const scheduleRes = scoreSchedule(pref.preferredSlots, profile.availableSlots);
+  const scheduleRes = scoreSchedule(pref, profile);
   const modeRes = scoreModeAndLocation(
     pref.preferredMode,
     pref.location,
@@ -186,8 +191,12 @@ export function calculateMatchScore(preference, tutorProfile) {
     profile.rating
   );
 
+  // Level belongs to the existing subject/teaching-fit criterion.
+  const levelScore = pref.level && profile.levels?.length
+    ? (profile.levels.includes(pref.level) ? 100 : 0) : null;
+  const teachingFit = [subjectRes.score, levelScore].filter(value => value !== null);
   const breakdown = {
-    subject: subjectRes.score,
+    subject: teachingFit.length ? Math.round(teachingFit.reduce((a, b) => a + b) / teachingFit.length) : null,
     budget: budgetRes.score,
     schedule: scheduleRes.score,
     mode: modeRes.score,

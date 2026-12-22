@@ -83,7 +83,7 @@ export const PERIODS = [
 ];
 
 export const WEIGHT_LABELS = {
-  subject: { label: 'Chuyên môn / Môn học', desc: 'Độ trùng khớp môn học & kỹ năng' },
+  subject: { label: 'Chuyên môn / Môn học', desc: 'Mức độ phù hợp về môn học và trình độ' },
   budget: { label: 'Học phí & Ngân sách', desc: 'Mức học phí phù hợp ngân sách' },
   schedule: { label: 'Lịch rảnh phù hợp', desc: 'Trùng khung giờ có thể học' },
   mode: { label: 'Hình thức & Khu vực', desc: 'Online / Trực tiếp & thành phố' },

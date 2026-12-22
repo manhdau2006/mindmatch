@@ -24,6 +24,7 @@ function stubFor(t) {
     t.after(() => { delegate[name] = original; });
     assert.equal(delegate[name], fn);
   }
+  stub(prisma.weeklySchedule, 'findUnique', async () => null);
   return stub;
 }
 
@@ -75,7 +76,7 @@ test('pass, undo, one-sided like and mutual superlike use the same student/tutor
     $executeRaw: async () => 1,
     match: prisma.match, matchInteraction: prisma.matchInteraction,
     conversation: prisma.conversation, message: prisma.message,
-    menteePreference: prisma.menteePreference,
+    menteePreference: prisma.menteePreference, weeklySchedule: prisma.weeklySchedule,
   }));
   let match = null;
   let reverse = null;
@@ -132,4 +133,63 @@ test('discovery ranks zero above missing and both roles recalculate saved pair s
   for (const [i, expected] of [null, 0, 100].entries()) {
     assert.equal((await listMatchesForUser(students[i]))[0].matchScore, expected);
   }
+});
+
+test('matching edits validate and patch only role-specific fields on the authenticated record', async t => {
+  const { saveTutorProfile, upsertMenteePreference } = await import('../src/matchingStore.js');
+  const stub = stubFor(t);
+  stub(prisma.tutorProfile, 'upsert', async ({ where, update, create }) => {
+    assert.deepEqual(where, { userId: 7 });
+    assert.deepEqual(update, { experienceYears: 0, hourlyRate: null });
+    assert.equal(create.userId, 7);
+    return update;
+  });
+  await saveTutorProfile(7, { userId: 99, isVerified: true, rating: 5, hourlyRate: null, experienceYears: 0 });
+  assert.throws(() => saveTutorProfile(7, { experienceYears: -1 }), { status: 400 });
+  stub(prisma.menteePreference, 'upsert', async ({ update }) => {
+    assert.deepEqual(update, { subjects: ['React'] });
+    return update;
+  });
+  await upsertMenteePreference(2, { subjects: [' React '] });
+  await assert.rejects(upsertMenteePreference(2, { maxBudget: -1 }), { status: 400 });
+});
+
+test('mentor matching editor requires tutor access for reads and writes', () => {
+  const router = matchingRoutes(null);
+  const guard = router.stack.find(layer => !layer.route && layer.match('/tutor-profile') && layer.handle !== requireFirebaseAuth &&
+    !layer.match('/preferences'));
+  assert.ok(guard);
+  for (const role of ['student', 'admin']) {
+    let status;
+    guard.handle({ user: { role } }, { sendStatus: code => { status = code; } }, assert.fail);
+    assert.equal(status, 403);
+  }
+  let allowed = false;
+  guard.handle({ user: { role: 'tutor' } }, {}, () => { allowed = true; });
+  assert.ok(allowed);
+});
+
+test('a schedule-only mentee sees the same availability in preferences and discovery', async t => {
+  const app = initializeApp({ projectId: 'demo-mindmatch' });
+  t.after(() => deleteApp(app));
+  const { getMenteePreference } = await import('../src/matchingStore.js');
+  t.mock.method(getFirestore(), 'getAll', async () => [{ data: () => ({
+    status: 'approved', reviewedAt: Timestamp.now(), reviewerUid: 'admin',
+  }) }]);
+  const schedule = { weekdays: [3], startTime: '19:00', endTime: '20:00', sessionsPerWeek: 1 };
+  const stub = stubFor(t);
+  stub(prisma.weeklySchedule, 'findUnique', async () => schedule);
+  stub(prisma.menteePreference, 'findUnique', async () => null);
+  stub(prisma.matchInteraction, 'findMany', async () => []);
+  stub(prisma.match, 'findMany', async () => []);
+  stub(prisma.user, 'findMany', async () => [{
+    id: 7, firebaseUid: 'mentor', role: 'tutor', weeklySchedule: schedule,
+    tutorProfile: { availableSlots: ['tue_morning'] },
+  }]);
+  const pref = await getMenteePreference(2);
+  assert.deepEqual(pref.preferredSlots, ['wed_evening']);
+  assert.deepEqual(pref.weeklySchedule, schedule);
+  const { candidates: [candidate] } = await discoverCandidates({ id: 2, role: 'student' });
+  assert.deepEqual(candidate.tutorProfile.availableSlots, pref.preferredSlots);
+  assert.deepEqual(candidate.matchBreakdown, { subject: null, budget: null, mode: null, experience: null, schedule: 100 });
 });

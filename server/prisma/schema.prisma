@@ -260,11 +260,11 @@ model TutorProfile {
   bio             String       @default("")
   subjects        String[]     @default([])
   levels          String[]     @default([])
-  teachingMode    TeachingMode @default(online)
+  teachingMode    TeachingMode?
   location        String?
-  hourlyRate      Int          @default(150000)
-  experienceYears Int          @default(1)
-  languages       String[]     @default(["Tiếng Việt"])
+  hourlyRate      Int?
+  experienceYears Int?
+  languages       String[]     @default([])
   availableSlots  String[]     @default([])
   rating          Float        @default(5.0)
   reviewCount     Int          @default(0)
@@ -281,14 +281,14 @@ model MenteePreference {
   id                 Int           @id @default(autoincrement())
   userId             Int           @unique
   subjects           String[]      @default([])
-  level              String        @default("beginner")
+  level              String?
   learningGoals      String[]      @default([])
   goalDescription    String        @default("")
   preferredMode      PreferredMode @default(any)
   location           String?
   maxBudget          Int?
   minExperienceYears Int           @default(0)
-  languages          String[]      @default(["Tiếng Việt"])
+  languages          String[]      @default([])
   preferredSlots     String[]      @default([])
   sessionsPerWeek    Int           @default(2)
   weights            Json          @default("{\"subject\":35,\"budget\":20,\"schedule\":20,\"mode\":15,\"experience\":10}")

@@ -4,6 +4,7 @@ import { prisma } from './db.js';
 import { isOnline } from './presence.js';
 import { createConversation, toId } from './store.js';
 import { calculateMatchScore, DEFAULT_WEIGHTS, normalizeWeights } from './matchingScore.js';
+import { matchingFields, withWeeklySchedule } from './matchingFields.js';
 
 const USER_PUBLIC_SELECT = {
   id: true,
@@ -14,10 +15,9 @@ const USER_PUBLIC_SELECT = {
   createdAt: true,
 };
 
-const PARTNER_SELECT = { ...USER_PUBLIC_SELECT, firebaseUid: true, isBanned: true };
+const PARTNER_SELECT = { ...USER_PUBLIC_SELECT, firebaseUid: true, isBanned: true, weeklySchedule: true };
 
 const ALLOWED_ACTIONS = new Set(['like', 'pass', 'superlike']);
-const ALLOWED_PREFERRED_MODES = new Set(['online', 'offline', 'hybrid', 'any']);
 const ALLOWED_MENTORING_STATUS = new Set(['active', 'paused', 'completed']);
 
 function normalizeText(value) {
@@ -28,35 +28,18 @@ function normalizeText(value) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function cleanStringArray(value, maxItems = 20) {
-  if (!Array.isArray(value)) return [];
-  const unique = [];
-  const seen = new Set();
-  for (const item of value) {
-    const trimmed = String(item || '').trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      unique.push(trimmed.slice(0, 60));
-    }
-    if (unique.length >= maxItems) break;
-  }
-  return unique;
-}
-
 export function buildDefaultPreference(userId) {
   return {
     userId,
     subjects: [],
-    level: 'beginner',
+    level: null,
     learningGoals: [],
     goalDescription: '',
     preferredMode: 'any',
     location: '',
-    maxBudget: 250000,
+    maxBudget: null,
     minExperienceYears: 0,
-    languages: ['Tiếng Việt'],
+    languages: [],
     preferredSlots: [],
     sessionsPerWeek: 2,
     weights: { ...DEFAULT_WEIGHTS },
@@ -67,20 +50,24 @@ export function buildDefaultPreference(userId) {
 // Role synchronization runs on login. Recheck reviews for offline tutors too.
 async function eligiblePartners(users, role) {
   const mapped = users.filter(u => u?.firebaseUid && !u.isBanned && u.role === role);
-  if (role === 'student' || !mapped.length) return mapped;
+  if (role === 'student') {
+    for (const u of mapped) u.menteePreference = withWeeklySchedule(u.menteePreference, u.weeklySchedule, 'preferredSlots');
+    return mapped;
+  }
+  if (!mapped.length) return mapped;
   const db = getFirestore();
   const refs = mapped.map(u => db.collection('tutorApplications').doc(u.firebaseUid));
   const reviews = await db.getAll(...refs);
   return mapped.filter((u, i) => {
     const review = reviews[i].data();
     if (!isApprovedTutor(u.firebaseUid, review)) return false;
-    u.tutorProfile = {
+    u.tutorProfile = withWeeklySchedule({
       subjects: review.profile?.skills || [],
-      bio: review.profile?.bio || '',
       availableSlots: [], languages: [], levels: [],
       ...u.tutorProfile,
+      bio: u.tutorProfile?.bio || review.profile?.bio || '',
       isVerified: true,
-    };
+    }, u.weeklySchedule, 'availableSlots');
     return true;
   });
 }
@@ -89,69 +76,40 @@ function publicPartner({ firebaseUid, isBanned, ...partner }) {
   return partner;
 }
 
-async function currentTutorProfile(user) {
-  const tutorProfile = await prisma.tutorProfile.findUnique({ where: { userId: user.id } });
-  const [tutor] = await eligiblePartners([{ ...user, tutorProfile }], 'tutor');
+export async function currentTutorProfile(user) {
+  const where = { userId: user.id };
+  const [tutorProfile, weeklySchedule] = await Promise.all([
+    prisma.tutorProfile.findUnique({ where }), prisma.weeklySchedule.findUnique({ where }),
+  ]);
+  const [tutor] = await eligiblePartners([{ ...user, tutorProfile, weeklySchedule }], 'tutor');
   return tutor?.tutorProfile;
 }
 
+export function saveTutorProfile(userId, body, initialSubjects = []) {
+  const data = matchingFields(body, 'tutor');
+  return prisma.tutorProfile.upsert({
+    where: { userId },
+    update: data,
+    create: { userId, subjects: initialSubjects, ...data },
+  });
+}
+
+async function currentPreference(userId, db = prisma) {
+  const where = { userId };
+  const [pref, schedule] = await Promise.all([
+    db.menteePreference.findUnique({ where }), db.weeklySchedule.findUnique({ where }),
+  ]);
+  return withWeeklySchedule(pref, schedule, 'preferredSlots');
+}
+
 export async function getMenteePreference(userId) {
-  const pref = await prisma.menteePreference.findUnique({ where: { userId } });
-  if (!pref) return buildDefaultPreference(userId);
-  return {
-    ...pref,
-    weights: normalizeWeights(pref.weights),
-    isDefault: false,
-  };
+  const pref = await currentPreference(userId);
+  return { ...buildDefaultPreference(userId), ...pref, weights: normalizeWeights(pref?.weights), isDefault: !pref };
 }
 
 export async function upsertMenteePreference(userId, body = {}) {
-  const subjects = cleanStringArray(body.subjects, 15);
-  const learningGoals = cleanStringArray(body.learningGoals, 10);
-  const languages = cleanStringArray(body.languages, 6);
-  const preferredSlots = cleanStringArray(body.preferredSlots, 21);
-
-  const level = ['beginner', 'intermediate', 'advanced'].includes(body.level)
-    ? body.level
-    : 'beginner';
-  const preferredMode = ALLOWED_PREFERRED_MODES.has(body.preferredMode)
-    ? body.preferredMode
-    : 'any';
-  const location = typeof body.location === 'string' ? body.location.trim().slice(0, 80) : null;
-  const goalDescription =
-    typeof body.goalDescription === 'string' ? body.goalDescription.trim().slice(0, 500) : '';
-
-  const maxBudgetRaw = body.maxBudget === null || body.maxBudget === '' ? null : Number(body.maxBudget);
-  const maxBudget =
-    maxBudgetRaw !== null && Number.isFinite(maxBudgetRaw) && maxBudgetRaw > 0
-      ? Math.min(Math.round(maxBudgetRaw), 5000000)
-      : null;
-
-  const minExpRaw = Number(body.minExperienceYears);
-  const minExperienceYears =
-    Number.isFinite(minExpRaw) && minExpRaw >= 0 ? Math.min(Math.round(minExpRaw), 30) : 0;
-
-  const sessionsRaw = Number(body.sessionsPerWeek);
-  const sessionsPerWeek =
-    Number.isFinite(sessionsRaw) && sessionsRaw >= 1 && sessionsRaw <= 7 ? Math.round(sessionsRaw) : 2;
-
-  const weights = normalizeWeights(body.weights);
-
-  const data = {
-    subjects,
-    level,
-    learningGoals,
-    goalDescription,
-    preferredMode,
-    location: location || null,
-    maxBudget,
-    minExperienceYears,
-    languages,
-    preferredSlots,
-    sessionsPerWeek,
-    weights,
-  };
-
+  const data = matchingFields(body, 'student');
+  if (Object.hasOwn(body, 'weights')) data.weights = normalizeWeights(body.weights);
   const saved = await prisma.menteePreference.upsert({
     where: { userId },
     update: data,
@@ -190,7 +148,7 @@ export async function discoverCandidates(user, filters = {}) {
   const targetRole = isStudent ? 'tutor' : 'student';
 
   const [myPref, myTutorProfile, rawCandidates, sent, received, activeMatches] = await Promise.all([
-    isStudent ? prisma.menteePreference.findUnique({ where: { userId: user.id } }) : null,
+    isStudent ? currentPreference(user.id) : null,
     !isStudent ? currentTutorProfile(user) : null,
     prisma.user.findMany({
       where: { role: targetRole, firebaseUid: { not: null }, isBanned: false, id: { not: user.id } },
@@ -305,7 +263,7 @@ export async function discoverCandidates(user, filters = {}) {
     }
 
     if (isStudent && tp) {
-      if (Number.isFinite(maxRate) && maxRate > 0 && !(tp.hourlyRate <= maxRate)) return false;
+      if (Number.isFinite(maxRate) && maxRate > 0 && (tp.hourlyRate == null || tp.hourlyRate > maxRate)) return false;
       if (Number.isFinite(minExperience) && minExperience > 0 && !(tp.experienceYears >= minExperience)) {
         return false;
       }
@@ -321,16 +279,16 @@ export async function discoverCandidates(user, filters = {}) {
   const sort = filters.sort || 'score';
   filtered.sort((a, b) => {
     if (sort === 'price_asc') {
-      return (a.tutorProfile?.hourlyRate ?? 0) - (b.tutorProfile?.hourlyRate ?? 0);
+      return (a.tutorProfile?.hourlyRate ?? Number.MAX_SAFE_INTEGER) - (b.tutorProfile?.hourlyRate ?? Number.MAX_SAFE_INTEGER);
     }
     if (sort === 'price_desc') {
-      return (b.tutorProfile?.hourlyRate ?? 0) - (a.tutorProfile?.hourlyRate ?? 0);
+      return (b.tutorProfile?.hourlyRate ?? -1) - (a.tutorProfile?.hourlyRate ?? -1);
     }
     if (sort === 'rating') {
       return (b.tutorProfile?.rating ?? 0) - (a.tutorProfile?.rating ?? 0);
     }
     if (sort === 'experience') {
-      return (b.tutorProfile?.experienceYears ?? 0) - (a.tutorProfile?.experienceYears ?? 0);
+      return (b.tutorProfile?.experienceYears ?? -1) - (a.tutorProfile?.experienceYears ?? -1);
     }
     // default: score desc, likedMe desc, rating desc
     if (b.matchScore !== a.matchScore) return (b.matchScore ?? -1) - (a.matchScore ?? -1);
@@ -408,7 +366,7 @@ export async function recordInteraction({ fromUser, toUserId, action, introMessa
 
     const { studentId, tutorId } = pair;
 
-    const studentPref = await tx.menteePreference.findUnique({ where: { userId: studentId } });
+    const studentPref = await currentPreference(studentId, tx);
     const scoreRes = calculateMatchScore(studentPref, tutorProf);
 
     const match = await tx.match.upsert({
@@ -491,7 +449,7 @@ export async function getLikesOverview(user) {
 
   const [myPref, myTutorProfile, incomingRows, outgoingRows, activeMatches, myPassedRows] =
     await Promise.all([
-      isStudent ? prisma.menteePreference.findUnique({ where: { userId: user.id } }) : null,
+      isStudent ? currentPreference(user.id) : null,
       !isStudent ? currentTutorProfile(user) : null,
       prisma.matchInteraction.findMany({
         where: { toUserId: user.id, action: { in: ['like', 'superlike'] } },
@@ -597,7 +555,7 @@ export async function listMatchesForUser(user) {
       studentId: m.studentId,
       tutorId: m.tutorId,
       status: m.status,
-      matchScore: calculateMatchScore(m.student.menteePreference, isStudent ? m.tutor.tutorProfile : ownProfile).score,
+      matchScore: calculateMatchScore(withWeeklySchedule(m.student.menteePreference, m.student.weeklySchedule, 'preferredSlots'), isStudent ? m.tutor.tutorProfile : ownProfile).score,
       progress: m.progress,
       mentorNotes: isStudent ? undefined : m.mentorNotes,
       matchedAt: m.matchedAt,
@@ -654,7 +612,7 @@ export async function getMyMentees(tutorUser, { status, q } = {}) {
     },
     orderBy: [{ status: 'asc' }, { matchedAt: 'desc' }],
     include: {
-      student: { select: { ...USER_PUBLIC_SELECT, menteePreference: true } },
+      student: { select: { ...USER_PUBLIC_SELECT, weeklySchedule: true, menteePreference: true } },
       goals: { orderBy: [{ completed: 'asc' }, { id: 'asc' }] },
     },
   });
@@ -671,7 +629,7 @@ export async function getMyMentees(tutorUser, { status, q } = {}) {
     studentId: m.studentId,
     tutorId: m.tutorId,
     status: m.status,
-    matchScore: calculateMatchScore(m.student.menteePreference, tutorProfile).score,
+    matchScore: calculateMatchScore(withWeeklySchedule(m.student.menteePreference, m.student.weeklySchedule, 'preferredSlots'), tutorProfile).score,
     mentorNotes: m.mentorNotes,
     progress: m.progress,
     matchedAt: m.matchedAt,
@@ -771,7 +729,7 @@ export async function updateMenteeMatch(tutorId, rawMatchId, body = {}) {
     where: { id: match.id },
     data,
     include: {
-      student: { select: { ...USER_PUBLIC_SELECT, menteePreference: true } },
+      student: { select: { ...USER_PUBLIC_SELECT, weeklySchedule: true, menteePreference: true } },
       goals: { orderBy: [{ completed: 'asc' }, { id: 'asc' }] },
     },
   });
@@ -862,14 +820,14 @@ export async function getMatchingStats(user) {
     discoverCandidates(user, {}),
     getLikesOverview(user),
     listMatchesForUser(user),
-    user.role === 'student' ? prisma.menteePreference.findUnique({ where: { userId: user.id } }) : null,
+    user.role === 'student' ? currentPreference(user.id) : null,
   ]);
 
   let preferenceCompleteness = 0;
   if (pref) {
     const checks = [
-      pref.subjects.length > 0,
-      pref.learningGoals.length > 0,
+      pref.subjects?.length > 0,
+      pref.learningGoals?.length > 0,
       Boolean(pref.maxBudget),
       pref.preferredSlots.length > 0,
       Boolean(pref.goalDescription),

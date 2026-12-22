@@ -341,3 +341,16 @@ test('Integration: Preferences -> Discover -> Mutual Like -> Auto Match & Chat -
     }
   });
 });
+
+test('weekly schedules override legacy slots and respect exact local time boundaries', async () => {
+  const { withWeeklySchedule } = await import('../src/matchingFields.js');
+  const schedule = { weekdays: [1], startTime: '11:30', endTime: '12:30', sessionsPerWeek: 1 };
+  const student = withWeeklySchedule({ preferredSlots: ['fri_evening'] }, schedule, 'preferredSlots');
+  assert.deepEqual(student.preferredSlots, ['mon_morning', 'mon_afternoon']);
+  const tutor = withWeeklySchedule(null, { ...schedule, startTime: '12:30', endTime: '13:30' }, 'availableSlots');
+  assert.equal(calculateMatchScore(student, tutor).score, 0);
+  assert.equal(calculateMatchScore(student, withWeeklySchedule(null, schedule, 'availableSlots')).score, 100);
+  assert.equal(calculateMatchScore(student, { availableSlots: ['mon_morning'] }).score, 50);
+  assert.equal(calculateMatchScore({ level: 'advanced' }, { levels: ['beginner'] }).score, 0);
+  assert.equal(calculateMatchScore({ level: 'advanced' }, {}).score, null);
+});

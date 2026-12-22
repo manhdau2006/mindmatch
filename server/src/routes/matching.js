@@ -5,6 +5,8 @@ import {
   addMenteeGoal,
   deleteMenteeGoal,
   discoverCandidates,
+  currentTutorProfile,
+  saveTutorProfile,
   getLikesOverview,
   getMatchingStats,
   getMenteePreference,
@@ -54,6 +56,19 @@ export function matchingRoutes(io) {
       });
     })
   );
+
+  router.use('/tutor-profile', (req, res, next) =>
+    req.user.role === 'tutor' ? next() : res.sendStatus(403));
+  router.get('/tutor-profile', handleRoute(async (req, res) => {
+    const profile = await currentTutorProfile(req.user);
+    if (!profile) return res.sendStatus(403);
+    res.json(profile);
+  }));
+  router.patch('/tutor-profile', handleRoute(async (req, res) => {
+    const profile = await currentTutorProfile(req.user);
+    if (!profile) return res.sendStatus(403);
+    res.json(await saveTutorProfile(req.userId, req.body, profile.subjects));
+  }));
 
   router.use('/preferences', (req, res, next) =>
     req.user.role === 'student' ? next() : res.sendStatus(403));

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import AccountLayout, { AccountNotice } from '../components/AccountLayout';
+import MenteePreferences from './MenteePreferences';
+import TutorMatchingForm from '../components/TutorMatchingForm';
 import ProfileForm from '../components/ProfileForm';
 import ReviewStatus from '../components/ReviewStatus';
 import { useAuth } from '../context/AuthContext';
@@ -68,7 +70,17 @@ export default function Profile() {
         ) : (
           <ReviewSummary application={application} loading={!currentReview} />
         ))}
+        <h2 className="font-semibold">Thông tin giới thiệu</h2>
         <ProfileForm key={uid} user={currentUser} profile={userProfile} canSubmitForReview={canSubmitForReview} />
+        {(mentor || userProfile.role === 'mentee') && (
+          <section key={uid + userProfile.role} className="account-card space-y-4" aria-labelledby="matching-title">
+            <h2 id="matching-title" className="font-semibold">Thông tin ghép đôi</h2>
+            {mentor ? (application?.status === 'approved'
+              ? <TutorMatchingForm user={currentUser} />
+              : <p className="text-sm text-slate-600">{!currentReview ? 'Đang tải trạng thái duyệt…' : 'Bạn có thể cập nhật thông tin ghép đôi khi hồ sơ gia sư được duyệt.'}</p>)
+              : <MenteePreferences embedded />}
+          </section>
+        )}
       </div>
     </AccountLayout>
   );

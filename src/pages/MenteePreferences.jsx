@@ -5,8 +5,6 @@ import {
   Sparkles,
   Check,
   Plus,
-  X,
-  Clock,
   Wallet,
   Target,
   BookOpen,
@@ -17,14 +15,13 @@ import {
   Globe,
   MapPin,
 } from 'lucide-react';
+import MatchingSchedule from '../components/MatchingSchedule';
 import { useAuth } from '../context/AuthContext';
 import {
-  DAYS,
   GOAL_OPTIONS,
   LANGUAGE_OPTIONS,
   LEVEL_OPTIONS,
   MODE_OPTIONS,
-  PERIODS,
   SUBJECT_OPTIONS,
   WEIGHT_LABELS,
   fetchMe,
@@ -67,7 +64,7 @@ function computeNormalizedWeights(raw) {
   return result;
 }
 
-export default function MenteePreferences() {
+export default function MenteePreferences({ embedded = false }) {
   const navigate = useNavigate();
 
   const { currentUser: account } = useAuth();
@@ -78,48 +75,53 @@ export default function MenteePreferences() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [original, setOriginal] = useState(null);
+  const [weeklySchedule, setWeeklySchedule] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [customSubject, setCustomSubject] = useState('');
 
   const [form, setForm] = useState({
     subjects: [],
-    level: 'beginner',
+    level: null,
     learningGoals: [],
     goalDescription: '',
     preferredMode: 'any',
     location: '',
     maxBudget: 250000,
-    unlimitedBudget: false,
+    unlimitedBudget: true,
     minExperienceYears: 0,
-    languages: ['Tiếng Việt'],
+    languages: [],
     preferredSlots: [],
-    sessionsPerWeek: 2,
     weights: { ...DEFAULT_WEIGHTS },
   });
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setCurrentUser(null);
     setError('');
 
     fetchMe(auth).then(async me => [me, me.user.role === 'student' ? await fetchPreferences(auth) : {}])
       .then(([meData, pref]) => {
         if (cancelled) return;
         setCurrentUser(meData.user);
-        setForm({
+        setWeeklySchedule(pref.weeklySchedule ?? null);
+        const initial = {
           subjects: pref.subjects || [],
-          level: pref.level || 'beginner',
+          level: pref.level || null,
           learningGoals: pref.learningGoals || [],
           goalDescription: pref.goalDescription || '',
           preferredMode: pref.preferredMode || 'any',
           location: pref.location || '',
           maxBudget: pref.maxBudget || 250000,
-          unlimitedBudget: !pref.maxBudget && !pref.isDefault,
+          unlimitedBudget: !pref.maxBudget,
           minExperienceYears: pref.minExperienceYears ?? 0,
           languages: pref.languages ?? [],
           preferredSlots: pref.preferredSlots || [],
-          sessionsPerWeek: pref.sessionsPerWeek || 2,
           weights: pref.weights || { ...DEFAULT_WEIGHTS },
-        });
+        };
+        setForm(initial);
+        setOriginal(initial);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Không tải được dữ liệu nguyện vọng');
@@ -131,7 +133,7 @@ export default function MenteePreferences() {
     return () => {
       cancelled = true;
     };
-  }, [auth]);
+  }, [auth, attempt]);
 
   const normalizedWeights = useMemo(() => computeNormalizedWeights(form.weights), [form.weights]);
 
@@ -156,10 +158,6 @@ export default function MenteePreferences() {
     setCustomSubject('');
   };
 
-  const applySlotPreset = (slots) => {
-    setForm((prev) => ({ ...prev, preferredSlots: slots }));
-  };
-
   const handleSave = async (redirectToMatcher = false) => {
     setSaving(true);
     setError('');
@@ -175,11 +173,13 @@ export default function MenteePreferences() {
         maxBudget: form.unlimitedBudget ? null : Number(form.maxBudget),
         minExperienceYears: Number(form.minExperienceYears),
         languages: form.languages,
-        preferredSlots: form.preferredSlots,
-        sessionsPerWeek: Number(form.sessionsPerWeek),
         weights: normalizedWeights,
       };
-      await savePreferences(auth, payload);
+      const changes = Object.fromEntries(Object.entries(payload).filter(([key]) =>
+        JSON.stringify(form[key]) !== JSON.stringify(original[key]) ||
+        (key === 'maxBudget' && form.unlimitedBudget !== original.unlimitedBudget)));
+      if (Object.keys(changes).length) await savePreferences(auth, changes);
+      setOriginal(form);
       setToast('Đã lưu nguyện vọng ghép đôi thành công!');
       if (redirectToMatcher) {
         navigate(`/matcher`);
@@ -198,18 +198,19 @@ export default function MenteePreferences() {
       form.subjects.length > 0,
       form.learningGoals.length > 0,
       form.unlimitedBudget || Number(form.maxBudget) > 0,
-      form.preferredSlots.length > 0,
+      weeklySchedule || form.preferredSlots.length > 0,
       form.goalDescription.trim().length > 0,
     ];
     return Math.round((checks.filter(Boolean).length / checks.length) * 100);
-  }, [form]);
+  }, [form, weeklySchedule]);
 
+  const Container = embedded ? 'div' : 'main';
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
+    <div className={embedded ? undefined : "min-h-screen bg-slate-50 pb-24"}>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+      <Container className={embedded ? "space-y-4" : "max-w-5xl mx-auto px-4 py-6 space-y-6"}>
         {/* Hero Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-sm">
+        {!embedded && <div className="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 px-3 py-1 rounded-full mb-2">
@@ -232,7 +233,7 @@ export default function MenteePreferences() {
               </div>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Notice when viewing as Tutor */}
         {currentUser?.role === 'tutor' && (
@@ -253,7 +254,8 @@ export default function MenteePreferences() {
         {error && (
           <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-4 text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
+            <span role="alert">{error}</span>
+            {!currentUser && <button type="button" onClick={() => setAttempt(n => n + 1)}>Thử lại</button>}
           </div>
         )}
 
@@ -311,7 +313,7 @@ export default function MenteePreferences() {
               <form onSubmit={handleAddCustomSubject} className="flex gap-2 max-w-md">
                 <input
                   type="text"
-                  value={customSubject}
+                  maxLength={60} value={customSubject}
                   onChange={(e) => setCustomSubject(e.target.value)}
                   placeholder="Thêm môn học hoặc kỹ năng khác (vd: Flutter, AWS...)"
                   className="flex-1 text-sm px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -345,7 +347,7 @@ export default function MenteePreferences() {
                     <button
                       type="button"
                       key={opt.value}
-                      onClick={() => setForm((prev) => ({ ...prev, level: opt.value }))}
+                      onClick={() => setForm((prev) => ({ ...prev, level: active ? null : opt.value }))}
                       className={`text-left p-4 rounded-xl border-2 transition-all ${
                         active
                           ? 'border-indigo-600 bg-indigo-50/60'
@@ -369,7 +371,7 @@ export default function MenteePreferences() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">Mục tiêu chính</label>
                 <div className="flex flex-wrap gap-2">
-                  {GOAL_OPTIONS.map((goal) => {
+                  {[...new Set([...GOAL_OPTIONS, ...form.learningGoals])].map((goal) => {
                     const selected = form.learningGoals.includes(goal);
                     return (
                       <button
@@ -394,7 +396,7 @@ export default function MenteePreferences() {
                   Mô tả chi tiết mong muốn của bạn
                 </label>
                 <textarea
-                  rows={3}
+                  maxLength={500} rows={3}
                   value={form.goalDescription}
                   onChange={(e) => setForm((prev) => ({ ...prev, goalDescription: e.target.value }))}
                   placeholder="Ví dụ: Mình muốn học React & Node.js trong 2 tháng để hoàn thành đồ án tốt nghiệp và luyện phỏng vấn Fresher..."
@@ -425,17 +427,14 @@ export default function MenteePreferences() {
                     </span>
                   </div>
                   <input
-                    type="range"
-                    min={100000}
-                    max={600000}
-                    step={10000}
+                    type="number" aria-label="Ngân sách tối đa mỗi giờ (VND)"
+                    min={1} max={5000000} step={1}
                     disabled={form.unlimitedBudget}
                     value={form.maxBudget}
                     onChange={(e) => setForm((prev) => ({ ...prev, maxBudget: Number(e.target.value) }))}
                     className="w-full accent-indigo-600 disabled:opacity-40"
                   />
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>100.000đ</span>
                     <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
                       <input
                         type="checkbox"
@@ -447,7 +446,6 @@ export default function MenteePreferences() {
                       />
                       Không giới hạn ngân sách
                     </label>
-                    <span>600.000đ</span>
                   </div>
                 </div>
 
@@ -462,9 +460,9 @@ export default function MenteePreferences() {
                     </span>
                   </div>
                   <input
-                    type="range"
+                    type="number" aria-label="Kinh nghiệm Mentor tối thiểu (năm)"
                     min={0}
-                    max={10}
+                    max={30}
                     step={1}
                     value={form.minExperienceYears}
                     onChange={(e) =>
@@ -472,12 +470,7 @@ export default function MenteePreferences() {
                     }
                     className="w-full accent-indigo-600"
                   />
-                  <div className="flex justify-between text-[11px] text-slate-500">
-                    <span>Mọi cấp độ</span>
-                    <span>3 năm</span>
-                    <span>5 năm</span>
-                    <span>10+ năm</span>
-                  </div>
+
                 </div>
               </div>
 
@@ -504,34 +497,14 @@ export default function MenteePreferences() {
                   </label>
                   <input
                     type="text"
-                    value={form.location}
+                    maxLength={80} value={form.location}
                     onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
                     placeholder="Hà Nội, TP.HCM, Đà Nẵng..."
                     className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Tần suất mong muốn (buổi/tuần)
-                  </label>
-                  <div className="flex gap-1.5">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        type="button"
-                        key={n}
-                        onClick={() => setForm((prev) => ({ ...prev, sessionsPerWeek: n }))}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all ${
-                          form.sessionsPerWeek === n
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+
               </div>
 
               <div>
@@ -540,7 +513,7 @@ export default function MenteePreferences() {
                   Ngôn ngữ giao tiếp
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {LANGUAGE_OPTIONS.map((lang) => {
+                  {[...new Set([...LANGUAGE_OPTIONS, ...form.languages])].map((lang) => {
                     const selected = form.languages.includes(lang);
                     return (
                       <button
@@ -561,98 +534,10 @@ export default function MenteePreferences() {
               </div>
             </section>
 
-            {/* 4. Lịch rảnh mong muốn */}
-            <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900">4. Khung giờ có thể học</h2>
-                    <p className="text-xs text-slate-500">
-                      Chọn các khung giờ bạn rảnh ({form.preferredSlots.length} khung giờ đã chọn)
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => applySlotPreset(['mon_evening', 'wed_evening', 'fri_evening'])}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
-                  >
-                    Tối 2-4-6
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySlotPreset(['tue_evening', 'thu_evening', 'sat_morning'])}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
-                  >
-                    Tối 3-5 + Sáng T7
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySlotPreset(['sat_morning', 'sat_afternoon', 'sun_morning', 'sun_afternoon'])}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
-                  >
-                    Cuối tuần
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySlotPreset([])}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium inline-flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Xóa
-                  </button>
-                </div>
-              </div>
+            <MatchingSchedule auth={auth} role="student" schedule={weeklySchedule}
+              legacySlots={form.preferredSlots} onSaved={setWeeklySchedule} />
 
-              <div className="overflow-x-auto">
-                <table className="w-full border-separate border-spacing-1.5 text-center">
-                  <thead>
-                    <tr>
-                      <th className="text-left text-xs font-semibold text-slate-500 px-2 py-1">Buổi</th>
-                      {DAYS.map((d) => (
-                        <th key={d.key} className="text-xs font-bold text-slate-700 py-1">
-                          {d.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {PERIODS.map((p) => (
-                      <tr key={p.key}>
-                        <td className="text-left text-xs font-semibold text-slate-600 px-2 whitespace-nowrap">
-                          {p.label}
-                        </td>
-                        {DAYS.map((d) => {
-                          const slotKey = `${d.key}_${p.key}`;
-                          const active = form.preferredSlots.includes(slotKey);
-                          return (
-                            <td key={slotKey}>
-                              <button
-                                type="button"
-                                onClick={() => toggleArrayItem('preferredSlots', slotKey)}
-                                className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${
-                                  active
-                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                                    : 'bg-slate-50 text-slate-400 border-slate-200 hover:border-indigo-300 hover:text-indigo-600'
-                                }`}
-                              >
-                                {active ? <Check className="w-3.5 h-3.5 mx-auto" /> : '—'}
-                              </button>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            {/* 5. Trọng số Smart Matching */}
+            {/* Trọng số Smart Matching */}
             <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -660,7 +545,7 @@ export default function MenteePreferences() {
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">5. Bộ trọng số ưu tiên (Smart Matching)</h2>
+                    <h2 className="text-base font-bold text-slate-900">Bộ trọng số ưu tiên (Smart Matching)</h2>
                     <p className="text-xs text-slate-500">
                       Tùy chỉnh mức độ quan trọng của từng tiêu chí khi hệ thống tính % tương thích
                     </p>
@@ -744,7 +629,7 @@ export default function MenteePreferences() {
             </div>
           </div>
         )}
-      </main>
+      </Container>
     </div>
   );
 }

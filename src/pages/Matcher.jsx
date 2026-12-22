@@ -27,6 +27,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import UserAvatar from '../components/UserAvatar';
 import {
+  DAYS,
   LEVEL_LABELS,
   MODE_LABELS,
   WEIGHT_LABELS,
@@ -256,6 +257,8 @@ export default function Matcher() {
   const renderProfileCardContent = (item, compact = false) => {
     const tp = item.tutorProfile;
     const mp = item.menteePreference;
+    const schedule = (isStudent ? tp : mp)?.weeklySchedule;
+    const slots = isStudent ? tp?.availableSlots : mp?.preferredSlots;
     const subjects = (isStudent ? tp?.subjects : mp?.subjects) || [];
     const isExpanded = expandedBreakdownId === item.id;
 
@@ -277,7 +280,7 @@ export default function Matcher() {
               <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
                 {isStudent
                   ? tp?.headline || 'Gia sư MindMatch'
-                  : `Học viên • Trình độ ${LEVEL_LABELS[mp?.level] || 'Mới bắt đầu'}`}
+                  : `Học viên • Trình độ ${LEVEL_LABELS[mp?.level] || 'chưa cập nhật'}`}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-500">
                 {isStudent && tp && (
@@ -390,9 +393,9 @@ export default function Matcher() {
           {!isStudent && mp && (
             <>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100">
-                Hình thức: {MODE_LABELS[mp.preferredMode] || mp.preferredMode}
+                Hình thức: {MODE_LABELS[mp.preferredMode] || 'Chưa cập nhật'}
               </span>
-              {mp.learningGoals?.slice(0, 2).map((g) => (
+              {mp.learningGoals?.map((g) => (
                 <span
                   key={g}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-medium"
@@ -402,6 +405,14 @@ export default function Matcher() {
               ))}
             </>
           )}
+          {(isStudent ? tp : mp)?.languages?.length > 0 && (
+            <span>Ngôn ngữ: {(isStudent ? tp : mp).languages.join(', ')}</span>
+          )}
+          {isStudent && tp?.levels?.length > 0 && <span>Trình độ hỗ trợ: {tp.levels.map(l => LEVEL_LABELS[l] || l).join(', ')}</span>}
+          {!isStudent && mp?.minExperienceYears > 0 && <span>Kinh nghiệm tối thiểu: {mp.minExperienceYears} năm</span>}
+          {schedule ? (
+            <span>Lịch tuần: {schedule.weekdays.map(day => DAYS[day - 1].label).join(', ')} · {schedule.startTime}–{schedule.endTime}</span>
+          ) : slots?.length > 0 && <span>Lịch rảnh: {slots.map(formatSlotLabel).join(', ')}</span>}
           {item.overlappingSlots?.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-medium">
               <Clock className="w-3.5 h-3.5" />

@@ -1,0 +1,9 @@
+ALTER TABLE "tutor_profiles"
+  ALTER COLUMN "hourlyRate" DROP DEFAULT, ALTER COLUMN "hourlyRate" DROP NOT NULL,
+  ALTER COLUMN "experienceYears" DROP DEFAULT, ALTER COLUMN "experienceYears" DROP NOT NULL,
+  ALTER COLUMN "teachingMode" DROP DEFAULT, ALTER COLUMN "teachingMode" DROP NOT NULL,
+  ALTER COLUMN "languages" SET DEFAULT ARRAY[]::TEXT[];
+
+ALTER TABLE "mentee_preferences"
+  ALTER COLUMN "level" DROP DEFAULT, ALTER COLUMN "level" DROP NOT NULL,
+  ALTER COLUMN "languages" SET DEFAULT ARRAY[]::TEXT[];
