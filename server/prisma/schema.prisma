@@ -185,6 +185,8 @@ model Booking {
   startTime String?
   endTime String?
   timeZone String @default("Asia/Ho_Chi_Minh")
+  agreement Json?
+  tutorAgreementAcceptedAt DateTime?
   rejectionReason String?
   confirmedAt DateTime?
   status BookingStatus @default(held)
