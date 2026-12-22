@@ -411,3 +411,7 @@ Khi kiểm thử đăng nhập thật, đặt `AUTH_MODE=token`, điền Firebas
 - Prisma Generate báo `EPERM` với DLL trên Windows khi backend còn sử dụng Prisma Client. Dừng backend, chạy lại generate rồi khởi động backend.
 - API báo tài khoản không tồn tại khi ID trên database khác ID mẫu. Chạy seed và mở URL vừa in ra terminal.
 - Trang hiển thị lỗi kết nối khi backend hoặc PostgreSQL chưa chạy. Kiểm tra `/api/health` và terminal backend.
+- Prisma Dev không khởi động được vì cổng 5432 đã bị PostgreSQL cài trên máy chiếm. Chạy `npx.cmd prisma dev --name mindmatch-booking --detach` trong `server` để dùng cổng mặc định, rồi đặt `DATABASE_URL` theo URL mà lệnh in ra, ví dụ cổng `51214`.
+- Nút **Thanh toán để nhận lớp** của gia sư bị mờ kèm thông báo chưa bật thanh toán mô phỏng. Mở `/api/bookings/config` và kiểm tra `paymentMode`. Giá trị `disabled` nghĩa là backend thiếu `PAYMENT_MODE=local` hoặc `NODE_ENV` không phải `development`/`test`. Sửa `server/.env` rồi khởi động lại backend. Yêu cầu đã tạo trong lúc tắt thanh toán có provider `unconfigured` và không trả phí được. Gia sư từ chối để học viên gửi lại.
+- Trang `/login` báo cần cấu hình Firebase. Frontend đang chạy chế độ demo hoặc thiếu `VITE_FIREBASE_*`. Sao chép `.env.example` thành `.env`, điền cấu hình web app Firebase của nhóm, rồi khởi động lại Vite.
+- Đặt lịch hoặc chat báo "Phiên đăng nhập không hợp lệ" dù đã đăng nhập. Backend chưa có service account để xác minh token. Đặt `FIREBASE_PROJECT_ID` và `GOOGLE_APPLICATION_CREDENTIALS` trỏ tới file JSON lưu ngoài repo.
