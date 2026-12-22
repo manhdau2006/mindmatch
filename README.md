@@ -218,6 +218,12 @@ ID phụ thuộc database đang seed. Lấy URL chính xác từ kết quả `np
 | Cô Thu Hà, gia sư Tiếng Anh | `demo.thuha.tutor@mindmatch.test` | 111 | [Mở gia sư](http://127.0.0.1:3000/bookings?as=111) |
 | Admin demo | `booking.admin@mindmatch.test` | 12 | [Mở Admin](http://127.0.0.1:3000/bookings?as=12) |
 
+#### Ảnh giao diện
+
+| Học viên gửi yêu cầu lớp định kỳ | Gia sư xử lý và trả phí nhận lớp | Admin quản lý phí nhận lớp |
+|---|---|---|
+| ![Học viên chọn gia sư, thứ học, giờ học và gửi yêu cầu](docs/images/booking-student-request.png) | ![Gia sư xem yêu cầu, chọn thanh toán giả lập hoặc từ chối](docs/images/booking-tutor-accept-fee.png) | ![Admin xem tổng phí, đổi mức phí và danh sách giao dịch](docs/images/booking-admin-fee.png) |
+
 #### Gửi yêu cầu rồi nhận lớp
 
 1. Mở tài khoản gia sư và lưu lịch rảnh Thứ Ba, Thứ Năm, 19 giờ đến 20 giờ, 2 buổi/tuần.
