@@ -1,24 +1,104 @@
+
 % =====================================================================
-%  2.2.3 PHÂN HỆ QUẢN LÝ LỊCH TRÌNH
-%  Phụ trách: Mạnh
-%  Ảnh: images/chuong2/manh_*.png
+%  PHÂN HỆ QUẢN LÝ LỊCH TRÌNH – Phụ trách: Mạnh
 % =====================================================================
-\subsection{Phân hệ Quản lý lịch trình}
-\label{subsec:lichtrinh}
-\owner{Mạnh}
 
-\subsubsection{Tổng quan chức năng}
-\todo[Mạnh]{Gia sư thiết lập khung giờ rảnh (Timeslot), học viên chọn khung giờ, quản lý lịch học (Schedule)}
+\subsubsection*{Tổng quan chức năng}
 
-\subsubsection{Biểu đồ tuần tự thiết lập và đặt khung giờ}
-\todo[Mạnh]{Giải thích các thông điệp chính trong Sequence Diagram}
+Khi tìm gia sư, ngoài các tiêu chí về môn học và học phí,
+thời gian học cũng là một yếu tố cần được xem xét. Một gia sư
+có thể đáp ứng tốt yêu cầu về chuyên môn nhưng lại không có
+lịch rảnh phù hợp với học viên. Vì vậy, nhóm xây dựng chức năng
+quản lý lịch trình để hai bên có thể chủ động thiết lập thời
+gian học và giảng dạy của mình.
 
-\hinh[0.95]{chuong2/manh_sequence_timeslot.png}{Biểu đồ tuần tự luồng thiết lập và đặt khung giờ}{fig:seq_timeslot}
+Học viên và gia sư đều có thể lựa chọn các ngày trong tuần,
+số buổi học mỗi tuần, giờ bắt đầu và giờ kết thúc. Thay vì
+yêu cầu người dùng nhập lại lịch cho từng tuần, nhóm sử dụng
+lịch lặp theo tuần vì các lớp gia sư thường diễn ra vào những
+khung giờ cố định.
 
-\subsubsection{Giải thuật chống trùng lịch (anti-overbooking)}
-\todo[Mạnh]{Điều kiện giao nhau giữa hai khoảng thời gian, khóa / transaction khi nhiều người đặt cùng lúc}
+Lịch đã lưu được sử dụng trong quá trình tìm kiếm, ghép cặp
+và đặt lớp. Người dùng có thể thay đổi lịch khi cần thiết.
+Tuy nhiên, đối với gia sư, lịch mới không được làm ảnh hưởng
+đến những lớp đã xác nhận hoặc những yêu cầu đặt lớp còn
+hiệu lực đang chờ xử lý.
 
-% Gợi ý: hai khung giờ [s1, e1) và [s2, e2) bị trùng khi s1 < e2 và s2 < e1
-% \begin{lstlisting}[caption={Kiểm tra trùng lịch},label={lst:overlap}]
-% ...
-% \end{lstlisting}
+
+\subsubsection*{Biểu đồ tuần tự}
+
+\hinh[0.95]{chuong2/manh_sequence_timeslot.png}
+{Biểu đồ tuần tự thiết lập và đặt lịch học}
+{fig:manh_sequence_timeslot}
+
+Quá trình thiết lập và sử dụng lịch học được mô tả trong
+Hình~\ref{fig:manh_sequence_timeslot}, gồm các bước sau:
+
+\begin{enumerate}
+    \item Khi truy cập trang quản lý lịch trình, giao diện
+    gửi yêu cầu đến backend để lấy lịch đã lưu và các lớp
+    học liên quan đến người dùng.
+
+    \item Người dùng lựa chọn các ngày trong tuần, số buổi
+    và khung giờ, sau đó nhấn lưu. Giao diện gửi dữ liệu
+    mới thông qua API \texttt{PUT /api/bookings/schedule}.
+
+    \item Backend kiểm tra tính hợp lệ của dữ liệu.
+    Nếu người dùng là gia sư, hệ thống kiểm tra thêm
+    các lớp đã xác nhận và các yêu cầu đặt lớp đang
+    chờ xử lý.
+
+    \item Nếu lịch mới hợp lệ, backend cập nhật bảng
+    \texttt{weekly\_schedules} và trả kết quả về giao diện.
+    Ngược lại, hệ thống thông báo lỗi để người dùng
+    điều chỉnh lại lịch.
+
+    \item Khi học viên gửi yêu cầu đặt lớp, backend sử dụng
+    lịch đã lưu và các lượt đặt lớp hiện có để kiểm tra
+    khung giờ được yêu cầu trước khi tạo bản ghi mới.
+\end{enumerate}
+
+
+\subsubsection*{Giải thuật chống trùng lịch}
+
+Trong quá trình đặt lớp, có thể xảy ra trường hợp nhiều
+học viên cùng muốn học với một gia sư vào một khung giờ.
+Nếu chỉ kiểm tra lịch rảnh mà không xét đến các lớp đã
+được đặt trước đó, hệ thống có thể tạo ra những lớp học
+bị trùng nhau.
+
+Xét hai khoảng thời gian $[s_1,e_1)$ và $[s_2,e_2)$,
+trong đó $s$ là thời điểm bắt đầu và $e$ là thời điểm
+kết thúc. Hai khoảng thời gian giao nhau khi:
+
+\[
+    s_1 < e_2 \quad \text{và} \quad s_2 < e_1
+\]
+
+Chẳng hạn, nếu gia sư đã có lớp từ 18:00 đến 20:00
+thì yêu cầu đặt lớp từ 19:00 đến 21:00 sẽ không hợp lệ.
+Trong khi đó, một lớp bắt đầu lúc 20:00 vẫn có thể
+được chấp nhận vì hai khoảng thời gian không giao nhau.
+
+Đối với lớp học định kỳ, việc so sánh giờ bắt đầu và
+giờ kết thúc là chưa đủ. Hệ thống còn phải xét các ngày
+học trong tuần và khoảng thời gian mà mỗi lớp có hiệu lực.
+Phần kiểm tra này được thực hiện thông qua hàm
+\texttt{recurringOverlap}, được trình bày ở phân hệ
+đặt lịch và thanh toán.
+
+Một trường hợp khác cần xử lý là khi gia sư muốn thay đổi
+lịch rảnh sau khi đã nhận lớp. Backend sử dụng hàm
+\texttt{ensureSchedulePreservesBookings} để kiểm tra
+các lớp đã xác nhận và các yêu cầu đang chờ còn hiệu lực.
+
+Với mỗi lớp, hệ thống xác định những buổi học chưa kết thúc
+và kiểm tra xem các buổi này có còn nằm trong lịch rảnh
+mới hay không. Nếu gia sư bỏ một ngày đang có lớp hoặc
+thu hẹp khung giờ khiến buổi học không còn nằm trọn trong
+lịch rảnh, hệ thống sẽ từ chối cập nhật và trả về mã lỗi
+HTTP 409.
+
+Nhờ cách xử lý này, gia sư vẫn có thể chủ động thay đổi
+thời gian giảng dạy mà không làm ảnh hưởng đến những
+lớp đã được sắp xếp trước đó.
