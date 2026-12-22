@@ -218,6 +218,8 @@ ID phụ thuộc database đang seed. Lấy URL chính xác từ kết quả `np
 | Cô Thu Hà, gia sư Tiếng Anh | `demo.thuha.tutor@mindmatch.test` | 111 | [Mở gia sư](http://127.0.0.1:3000/bookings?as=111) |
 | Admin demo | `booking.admin@mindmatch.test` | 12 | [Mở Admin](http://127.0.0.1:3000/bookings?as=12) |
 
+Với database trống vừa chạy migration và seed lần đầu, ví dụ Prisma Dev mới, ID thường là **5** cho Nguyễn Hoàng An, **16** cho Cô Thu Hà và **4** cho Admin demo. Luôn đối chiếu với danh sách URL mà lệnh seed in ra.
+
 #### Ảnh giao diện
 
 | Học viên gửi yêu cầu lớp định kỳ | Gia sư xử lý và trả phí nhận lớp | Admin quản lý phí nhận lớp |
