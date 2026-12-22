@@ -1,0 +1,49 @@
+% Hình 2.1 – Kiến trúc tổng thể (Công)
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric,calc}
+\begin{document}
+\begin{tikzpicture}[
+  box/.style={rectangle,rounded corners=2pt,draw=black!60,fill=white,
+    text width=34mm,align=center,minimum height=9mm,font=\small},
+  db/.style={cylinder,shape border rotate=90,aspect=0.18,draw=black!60,fill=white,
+    text width=30mm,align=center,minimum height=15mm,font=\small},
+  layer/.style={rectangle,rounded corners=5pt,draw=#1!60!black,fill=#1!6,
+    inner sep=4mm},
+  ttl/.style={font=\small\bfseries,anchor=north west},
+  arr/.style={{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]},thick,draw=black!70},
+  lbl/.style={font=\scriptsize,fill=white,inner sep=1.5pt}
+]
+% ---- Client ----
+\node[box] (pages) {Trang React\\(Matcher, Bookings, Messages, Admin...)};
+\node[box,right=6mm of pages] (ctx) {AuthContext +\\API client (fetch)};
+\node[box,right=6mm of ctx] (sio) {socket.io-client};
+\begin{scope}[on background layer]
+\node[layer=blue,fit=(pages)(ctx)(sio),label={[ttl]north west:Client – React 18 + Vite + Tailwind CSS}] (client) {};
+\end{scope}
+
+% ---- Backend ----
+\node[box,below=24mm of pages] (auth) {Middleware xác thực\\(Firebase ID token / dev)};
+\node[box,right=6mm of auth] (routes) {REST API Express 5\\/api/matching, /bookings, /reviews, /reports, /admin};
+\node[box,right=6mm of routes] (sock) {Socket.IO server\\chat, presence, booking\_updated};
+\node[box,below=5mm of routes] (svc) {Tầng nghiệp vụ\\(bookingService, recurrence, matchingScore...)};
+\node[box,below=5mm of svc] (orm) {Prisma ORM};
+\node[box,left=6mm of orm] (worker) {Worker hết hạn\\(mỗi 15 giây)};
+\begin{scope}[on background layer]
+\node[layer=orange,fit=(auth)(routes)(sock)(svc)(orm)(worker),label={[ttl]north west:Backend – Node.js + Express + Socket.IO}] (backend) {};
+\end{scope}
+
+% ---- Data ----
+\node[db,below=16mm of orm] (pg) {PostgreSQL\\(dữ liệu nghiệp vụ)};
+\node[db,right=14mm of backend.east,anchor=west] (fb) {Firebase\\Auth + Firestore\\(tài khoản, hồ sơ)};
+
+\draw[arr] (client.south -| routes) -- node[lbl]{HTTPS / JSON} (routes.north);
+\draw[arr] (client.south -| sock) -- node[lbl]{WebSocket} (sock.north);
+\draw[arr] (orm) -- node[lbl]{SQL, transaction, FOR UPDATE} (pg);
+\draw[arr] (client.east) -| node[lbl,pos=0.7,align=center]{Firebase SDK:\\đăng nhập,\\ID token} (fb.north);
+\draw[arr] (backend.east |- fb.west) -- (fb.west);
+\node[font=\scriptsize,align=center,below=1mm of fb.south] {firebase-admin: xác minh token,\\đồng bộ hồ sơ sang PostgreSQL};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,108 @@
+% =====================================================================
+%  MÔ TẢ BẢNG CSDL – Phụ trách: Anh Thái (Ngô Đức Anh Thái – 202416348)
+%  Nguồn: server/prisma/schema.prisma và migration
+%    20261214174800_add_matching_module
+% =====================================================================
+\sloppy
+
+\subsubsection{Bảng \texttt{tutor\_profiles}}
+Mỗi gia sư có tối đa một bản ghi trong \texttt{tutor\_profiles} (\texttt{userId} là UNIQUE),
+lưu toàn bộ thông tin chuyên môn phục vụ bộ lọc đa tiêu chí và thuật toán chấm điểm tương
+thích: danh sách môn dạy, trình độ nhận dạy, học phí theo giờ, hình thức dạy, khu vực, khung
+giờ rảnh, điểm đánh giá và cờ xác minh \texttt{isVerified}. Chỉ những gia sư đã được xác minh
+mới xuất hiện trong danh sách gợi ý của học viên.
+
+{\let\small\footnotesize
+\begin{bangcsdl}{tutor\_profiles}{Hồ sơ chuyên môn phục vụ lọc và gợi ý gia sư}{tab:db_tutor_profiles}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã hồ sơ gia sư \\ \hline
+userId & INTEGER & FK & NOT NULL, UNIQUE, $\rightarrow$ users(id), CASCADE & Tài khoản gia sư sở hữu hồ sơ \\ \hline
+headline & TEXT & & NOT NULL, mặc định rỗng & Tiêu đề chuyên môn ngắn gọn \\ \hline
+bio & TEXT & & NOT NULL, mặc định rỗng & Giới thiệu kinh nghiệm và phương pháp dạy \\ \hline
+subjects & TEXT[] & & Mặc định mảng rỗng & Danh sách môn học / kỹ năng giảng dạy \\ \hline
+levels & TEXT[] & & Mặc định mảng rỗng & Các cấp độ nhận dạy (\texttt{beginner}, \texttt{intermediate}, \texttt{advanced}) \\ \hline
+teachingMode & TeachingMode & & Mặc định \texttt{online} & Hình thức dạy: \texttt{online}, \texttt{offline} hoặc \texttt{hybrid} \\ \hline
+location & TEXT & & NULL & Thành phố / khu vực giảng dạy \\ \hline
+hourlyRate & INTEGER & & Mặc định 150.000 & Học phí theo giờ (VND, số nguyên) \\ \hline
+experienceYears & INTEGER & & Mặc định 1 & Số năm kinh nghiệm giảng dạy / chuyên môn \\ \hline
+languages & TEXT[] & & Mặc định \texttt{['Tiếng Việt']} & Ngôn ngữ có thể giảng dạy \\ \hline
+availableSlots & TEXT[] & & Mặc định mảng rỗng & Các khung giờ rảnh dạng \texttt{<thứ>\_<buổi>} (VD: \texttt{mon\_evening}) \\ \hline
+rating & DOUBLE & & Mặc định 5.0 & Điểm đánh giá trung bình (1--5 sao) \\ \hline
+reviewCount & INTEGER & & Mặc định 0 & Tổng số lượt đánh giá đã nhận \\ \hline
+isVerified & BOOLEAN & & Mặc định \texttt{false} & Cờ đã được duyệt hồ sơ gia sư \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật gần nhất \\ \hline
+\end{bangcsdl}}
+
+\subsubsection{Bảng \texttt{mentee\_preferences}}
+Bảng lưu cấu hình nguyện vọng học tập của từng học viên (quan hệ 1--1 với \texttt{users} qua
+\texttt{userId}). Ngoài các tiêu chí lọc cứng và mềm (môn học, trình độ, ngân sách tối đa,
+khung giờ rảnh), bảng lưu trường JSON \texttt{weights} cho phép mỗi học viên tùy chỉnh mức độ
+ưu tiên của 5 tiêu chí khi thuật toán tính điểm tương thích.
+
+{\let\small\footnotesize
+\begin{bangcsdl}{mentee\_preferences}{Nguyện vọng học tập và bộ trọng số của học viên}{tab:db_mentee_preferences}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã bản ghi nguyện vọng \\ \hline
+userId & INTEGER & FK & NOT NULL, UNIQUE, $\rightarrow$ users(id), CASCADE & Học viên thiết lập nguyện vọng \\ \hline
+subjects & TEXT[] & & Mặc định mảng rỗng & Các môn học / kỹ năng muốn học \\ \hline
+level & TEXT & & Mặc định \texttt{beginner} & Trình độ hiện tại của học viên \\ \hline
+learningGoals & TEXT[] & & Mặc định mảng rỗng & Danh sách mục tiêu chính (VD: đồ án, phỏng vấn, IELTS) \\ \hline
+goalDescription & TEXT & & Mặc định rỗng & Mô tả chi tiết kỳ vọng học tập ($\leq$ 500 ký tự) \\ \hline
+preferredMode & PreferredMode & & Mặc định \texttt{any} & Hình thức mong muốn: \texttt{online}, \texttt{offline}, \texttt{hybrid}, \texttt{any} \\ \hline
+location & TEXT & & NULL & Khu vực ưu tiên khi học trực tiếp \\ \hline
+maxBudget & INTEGER & & NULL & Ngân sách tối đa mỗi giờ (VND); NULL = không giới hạn \\ \hline
+minExperienceYears & INTEGER & & Mặc định 0 & Số năm kinh nghiệm tối thiểu mong muốn ở gia sư \\ \hline
+languages & TEXT[] & & Mặc định \texttt{['Tiếng Việt']} & Ngôn ngữ giao tiếp mong muốn \\ \hline
+preferredSlots & TEXT[] & & Mặc định mảng rỗng & Các khung giờ rảnh học viên có thể học \\ \hline
+sessionsPerWeek & INTEGER & & Mặc định 2 (1..7) & Tần suất học dự kiến mỗi tuần \\ \hline
+weights & JSONB & & Mặc định 35/20/20/15/10 & Trọng số 5 tiêu chí: \texttt{subject}, \texttt{budget}, \texttt{schedule}, \texttt{mode}, \texttt{experience} \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật \\ \hline
+\end{bangcsdl}}
+
+\subsubsection{Bảng \texttt{match\_interactions}}
+Bảng ghi nhận lịch sử tương tác một chiều (quẹt thẻ) giữa hai người dùng. Cặp
+\texttt{(fromUserId, toUserId)} là khóa duy nhất để mỗi người dùng chỉ có một trạng thái hiện
+tại đối với một đối tượng (cập nhật bằng \texttt{upsert} khi thay đổi thao tác). Chỉ mục trên
+\texttt{(toUserId, action)} giúp truy vấn nhanh danh sách ``Ai đã thích bạn''.
+
+\begin{bangcsdl}{match\_interactions}{Lịch sử thao tác Like / Pass / Super Like giữa hai người dùng}{tab:db_match_interactions}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã lượt tương tác \\ \hline
+fromUserId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), CASCADE & Người thực hiện thao tác quẹt \\ \hline
+toUserId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), CASCADE & Người được quẹt; UNIQUE cùng \texttt{fromUserId} \\ \hline
+action & InteractionAction & & NOT NULL, index với \texttt{toUserId} & Hành động: \texttt{like}, \texttt{pass} hoặc \texttt{superlike} \\ \hline
+introMessage & TEXT & & NULL, $\leq$ 300 ký tự & Lời nhắn giới thiệu đính kèm khi Like / Super Like \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật thao tác \\ \hline
+\end{bangcsdl}
+
+\subsubsection{Bảng \texttt{matches}}
+Bảng lưu các cặp học viên -- gia sư đã ghép đôi thành công khi hai bên cùng bày tỏ sự quan
+tâm. Đây là bảng cầu nối giữa phân hệ Ghép đôi, phân hệ Đặt lịch (\texttt{bookings.matchId}
+tham chiếu tới bảng này) và không gian quản lý học viên (\emph{My Mentees}). Cột
+\texttt{active} cho phép hủy kết nối mềm mà không làm mất lịch sử booking cũ.
+
+{\let\small\footnotesize
+\begin{bangcsdl}{matches}{Cặp học viên -- gia sư đã ghép đôi và thông tin đồng hành}{tab:db_matches}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã kết nối Match \\ \hline
+studentId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), index với \texttt{active} & Học viên trong cặp Match \\ \hline
+tutorId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), index với \texttt{active} & Gia sư trong cặp Match; UNIQUE cùng \texttt{studentId} \\ \hline
+active & BOOLEAN & & Mặc định \texttt{true} & Cờ kết nối còn hiệu lực (\texttt{false} khi hủy Match) \\ \hline
+source & TEXT & & Mặc định \texttt{matcher} & Nguồn tạo Match (ghép đôi tự động hoặc dữ liệu tích hợp) \\ \hline
+status & MentoringStatus & & Mặc định \texttt{active} & Trạng thái đồng hành: \texttt{active}, \texttt{paused}, \texttt{completed} \\ \hline
+matchScore & INTEGER & & Mặc định 0 (0..100) & Điểm tương thích (\%) tại thời điểm ghép đôi \\ \hline
+mentorNotes & TEXT & & Mặc định rỗng, $\leq$ 3000 ký tự & Ghi chú riêng tư của gia sư dành cho học viên \\ \hline
+progress & INTEGER & & Mặc định 0 (0..100) & Tiến độ hoàn thành lộ trình học tập (\%) \\ \hline
+matchedAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm ghép đôi và cập nhật gần nhất \\ \hline
+\end{bangcsdl}}
+
+\subsubsection{Bảng \texttt{mentee\_goals}}
+Bảng lưu danh sách mục tiêu học tập cụ thể gắn với từng cặp \texttt{matches} trong trang
+\emph{My Mentees}. Mỗi khi gia sư thêm, đánh dấu hoàn thành hoặc xóa một mục tiêu, hệ thống
+tự động tính lại tỷ lệ hoàn thành và đồng bộ về cột \texttt{matches.progress}.
+
+\begin{bangcsdl}{mentee\_goals}{Danh sách mục tiêu học tập của từng học viên đã Match}{tab:db_mentee_goals}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã mục tiêu \\ \hline
+matchId & INTEGER & FK & NOT NULL, $\rightarrow$ matches(id), CASCADE, index & Cặp Match sở hữu mục tiêu \\ \hline
+title & TEXT & & NOT NULL, $\leq$ 200 ký tự & Nội dung mục tiêu học tập \\ \hline
+completed & BOOLEAN & & Mặc định \texttt{false} & Trạng thái đã hoàn thành hay chưa \\ \hline
+targetDate & TIMESTAMP & & NULL & Ngày dự kiến hoàn thành mục tiêu \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật \\ \hline
+\end{bangcsdl}
+\fussy

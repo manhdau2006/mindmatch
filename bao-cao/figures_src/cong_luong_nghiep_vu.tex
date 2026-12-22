@@ -1,0 +1,36 @@
+% Hình 1.1 – Luồng nghiệp vụ tổng quát (Công). Biên dịch: xem figures_src/README.md
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+  node distance=7mm and 16mm,
+  stp/.style={rectangle,rounded corners=3pt,draw=blue!60!black,fill=blue!6,
+    text width=31mm,align=center,minimum height=15mm,font=\small},
+  pay/.style={stp,draw=orange!70!black,fill=orange!10},
+  done/.style={stp,draw=green!50!black,fill=green!8},
+  arr/.style={-{Stealth[length=2.6mm]},thick,draw=black!70},
+  lbl/.style={font=\scriptsize\itshape,text=black!65}
+]
+\node[stp] (s1) {\textbf{1. Đăng ký}\\Firebase Auth,\\xác minh email};
+\node[stp,right=of s1] (s2) {\textbf{2. Hoàn tất hồ sơ}\\Học viên: nguyện vọng\\Gia sư: hồ sơ dạy};
+\node[stp,right=of s2] (s3) {\textbf{3. Admin duyệt}\\hồ sơ gia sư\\(KYC)};
+\node[stp,below=14mm of s3] (s4) {\textbf{4. Quẹt thẻ}\\Like / Pass /\\Super Like};
+\node[stp,left=of s4] (s5) {\textbf{5. Ghép đôi}\\Match active\\+ mở hội thoại chat};
+\node[stp,left=of s5] (s6) {\textbf{6. Gửi yêu cầu}\\lớp định kỳ\\(thứ, giờ, ngày)};
+\node[pay,below=14mm of s6] (s7) {\textbf{7. Gia sư xử lý}\\Từ chối hoặc\\trả phí nhận lớp};
+\node[done,right=of s7] (s8) {\textbf{8. Lớp xác nhận}\\Học theo lịch,\\học phí thỏa thuận riêng};
+\node[done,right=of s8] (s9) {\textbf{9. Đánh giá}\\5 sao, báo cáo\\vi phạm};
+
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- node[right,lbl]{gia sư hiển thị} (s4);
+\draw[arr] (s4) -- node[above,lbl]{hai bên Like} (s5);
+\draw[arr] (s5) -- (s6);
+\draw[arr] (s6) -- node[left,lbl,align=right]{giữ lịch tối đa 24 giờ} (s7);
+\draw[arr] (s7) -- node[above,lbl]{thanh toán OK} (s8);
+\draw[arr] (s8) -- (s9);
+\end{tikzpicture}
+\end{document}

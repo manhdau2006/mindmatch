@@ -1,0 +1,17 @@
+# File trung gian của LaTeX
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.lol
+*.out
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+# PDF tạm của các hình TikZ (ảnh PNG đã nằm trong images/)
+figures_src/*.pdf

@@ -1,0 +1,84 @@
+% =====================================================================
+%  MÔ TẢ BẢNG CSDL – Phụ trách: Công
+%  Nguồn: server/prisma/schema.prisma và các migration
+%    20261112000000_booking_payment, 20261115010000_recurring_class_acceptance
+% =====================================================================
+\sloppy
+
+\subsubsection{Bảng \texttt{bookings}}
+Mỗi dòng trong \texttt{bookings} là một \emph{yêu cầu lớp học định kỳ} do học viên gửi tới
+gia sư đã Match. Bảng lưu quy tắc lặp (các thứ trong tuần, khung giờ, khoảng ngày hiệu lực),
+trạng thái vòng đời và hạn giữ lịch. Cột \texttt{kind} phân biệt lớp định kỳ
+(\texttt{recurring\_class}) với dữ liệu đặt từng buổi của phiên bản trước
+(\texttt{single\_session}). Ràng buộc \texttt{CHECK booking\_recurrence\_valid} bảo đảm lớp
+định kỳ luôn có đủ quy tắc lặp hợp lệ ngay ở mức cơ sở dữ liệu.
+
+{\let\small\footnotesize
+\begin{bangcsdl}{bookings}{Yêu cầu lớp học định kỳ và trạng thái giữ lịch}{tab:db_bookings}
+id & TEXT (UUID) & PK & NOT NULL, sinh tự động & Mã yêu cầu \\ \hline
+matchId & INTEGER & FK & NOT NULL, $\rightarrow$ matches(id) & Cặp học viên -- gia sư đã Match \\ \hline
+slotId & INTEGER & FK & NULL, $\rightarrow$ tutor\_slots & Chỉ dùng cho buổi lẻ (luồng cũ) \\ \hline
+kind & BookingKind & & NOT NULL & \texttt{recurring\_class} hoặc \texttt{single\_session} \\ \hline
+recurrenceWeekdays & INTEGER[] & & 1--7 phần tử, giá trị 1..7 & Các thứ học (1 = Thứ Hai, ..., 7 = Chủ nhật) \\ \hline
+recurrenceStart & DATE & & NOT NULL với lớp định kỳ & Ngày bắt đầu hiệu lực \\ \hline
+recurrenceEnd & DATE & & NULL, $\geq$ ngày bắt đầu & Ngày kết thúc; NULL = lặp mãi \\ \hline
+startTime, endTime & TEXT & & \texttt{HH:mm}, end > start & Giờ học mỗi buổi \\ \hline
+timeZone & TEXT & & = Asia/Ho\_Chi\_Minh & Múi giờ của lịch \\ \hline
+status & BookingStatus & & NOT NULL & Trạng thái vòng đời (Bảng~\ref{tab:booking_states}) \\ \hline
+expiresAt & TIMESTAMP & & NOT NULL, index & Hạn giữ lịch \\ \hline
+confirmedAt & TIMESTAMP & & NULL & Thời điểm lớp được xác nhận \\ \hline
+rejectionReason & TEXT & & NULL, $\leq$ 500 ký tự & Lý do từ chối \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật \\ \hline
+\end{bangcsdl}}
+
+\subsubsection{Bảng \texttt{transactions}}
+Mỗi booking có tối đa một giao dịch (\texttt{bookingId} là UNIQUE). Với lớp định kỳ, giao dịch
+có mục đích \texttt{class\_acceptance}: người trả là gia sư, số tiền bằng mức phí cấu hình
+\emph{tại thời điểm tạo yêu cầu}, và toàn bộ khoản phí là doanh thu nền tảng. Ràng buộc
+\texttt{acceptance\_transaction\_valid} buộc \texttt{commission = amount},
+\texttt{tutorIncome = 0} và \texttt{commissionBps = 10000} cho loại giao dịch này. Ràng buộc
+chung \texttt{transaction\_money\_valid} luôn đòi hỏi \texttt{commission + tutorIncome = amount}.
+
+{\let\small\footnotesize
+\begin{bangcsdl}{transactions}{Khoản phí gắn với mỗi yêu cầu đặt lịch}{tab:db_transactions}
+id & TEXT (UUID) & PK & NOT NULL & Mã giao dịch \\ \hline
+bookingId & TEXT & FK & NOT NULL, UNIQUE, $\rightarrow$ bookings(id) & Yêu cầu mà khoản phí thuộc về \\ \hline
+purpose & PaymentPurpose & & NOT NULL & \texttt{class\_acceptance} (phí nhận lớp) hoặc \texttt{lesson\_deposit} (cọc buổi lẻ, luồng cũ) \\ \hline
+payerId & INTEGER & FK & $\rightarrow$ users(id), ON DELETE SET NULL; bắt buộc với \texttt{class\_acceptance} & Người trả phí (gia sư nhận yêu cầu) \\ \hline
+amount & INTEGER & & > 0 & Số tiền (VND, số nguyên) \\ \hline
+currency & TEXT & & mặc định \texttt{vnd} & Đơn vị tiền \\ \hline
+commissionBps & INTEGER & & 0..10000 & Tỷ lệ hoa hồng theo phần vạn (10000 = 100\%) \\ \hline
+commission & INTEGER & & $\geq 0$ & Phần nền tảng thu \\ \hline
+tutorIncome & INTEGER & & $\geq 0$ & Phần gia sư nhận \\ \hline
+provider & TEXT & & NOT NULL & Kênh thanh toán: \texttt{local} (mô phỏng) hoặc \texttt{stripe} \\ \hline
+sessionId & TEXT & & NULL, UNIQUE & Mã phiên của cổng thanh toán (nếu có) \\ \hline
+status & PaymentStatus & & mặc định \texttt{pending} & \texttt{pending}, \texttt{succeeded}, \texttt{failed}, \texttt{cancelled}, \texttt{refund\_required}, \texttt{refunded} \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật \\ \hline
+\end{bangcsdl}}
+
+\subsubsection{Bảng \texttt{payment\_events}}
+Bảng ghi lại \emph{mỗi lần thử} thanh toán. Khóa chính có dạng
+\texttt{acceptance:<transactionId>:<attemptId>}, trong đó \texttt{attemptId} do client sinh
+cho mỗi lần bấm thanh toán. Nhờ đó, gửi lặp cùng một lần thử không tạo thêm sự kiện và
+không thu phí hai lần (tính \emph{idempotent} \cite{stripe_idempotency}).
+
+\begin{bangcsdl}{payment\_events}{Nhật ký lần thử thanh toán, chống gửi lặp}{tab:db_payment_events}
+id & TEXT & PK & NOT NULL & Khóa idempotency của lần thử \\ \hline
+transactionId & TEXT & FK & NOT NULL, $\rightarrow$ transactions(id) & Giao dịch liên quan \\ \hline
+outcome & TEXT & & NOT NULL & Kết quả: \texttt{paid} hoặc \texttt{failed} \\ \hline
+createdAt & TIMESTAMP & & NOT NULL & Thời điểm ghi nhận \\ \hline
+\end{bangcsdl}
+
+\subsubsection{Bảng \texttt{payment\_config}}
+Bảng cấu hình chỉ có đúng một dòng (\texttt{CHECK id = 1}). Admin đổi mức phí qua API.
+Mức mới chỉ áp dụng cho các yêu cầu tạo sau đó, còn giao dịch đã tạo giữ nguyên số tiền
+đã ghi.
+
+\begin{bangcsdl}{payment\_config}{Cấu hình phí nhận lớp}{tab:db_payment_config}
+id & INTEGER & PK & = 1 & Dòng cấu hình duy nhất \\ \hline
+acceptanceFeeVnd & INTEGER & & 1.000 -- 100.000.000, mặc định 100.000 & Phí nhận lớp áp dụng cho yêu cầu mới \\ \hline
+commissionBps & INTEGER & & 0..10000, mặc định 1000 & Tỷ lệ hoa hồng của luồng đặt buổi lẻ trước đây \\ \hline
+updatedBy & INTEGER & & NULL & Admin cập nhật gần nhất \\ \hline
+updatedAt & TIMESTAMP & & NOT NULL & Thời điểm cập nhật \\ \hline
+\end{bangcsdl}
+\fussy

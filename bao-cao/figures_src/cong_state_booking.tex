@@ -1,0 +1,36 @@
+% Hình – Biểu đồ trạng thái vòng đời Booking lớp định kỳ (Công)
+% Nguồn nghiệp vụ: docs/booking-state.mmd trong repo mindmatch
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{Latin Modern Mono}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\begin{document}
+\begin{tikzpicture}[
+  st/.style={rectangle,rounded corners=8pt,draw=black!70,thick,fill=#1,
+    minimum width=30mm,minimum height=10mm,font=\small\ttfamily},
+  init/.style={circle,fill=black,minimum size=3.5mm,inner sep=0},
+  fin/.style={circle,draw=black,thick,minimum size=4.5mm,inner sep=0,
+    path picture={\fill (path picture bounding box.center) circle (1.4mm);}},
+  arr/.style={-{Stealth[length=2.6mm]},thick,draw=black!75},
+  ev/.style={font=\footnotesize,align=center,fill=white,inner sep=1.5pt}
+]
+\node[init] (i) {};
+\node[st=yellow!25,right=32mm of i] (p) {pending\_tutor};
+\node[st=green!20,right=48mm of p] (c) {confirmed};
+\node[st=red!15,below=26mm of p,xshift=-24mm] (r) {rejected};
+\node[st=gray!20,below=26mm of p,xshift=24mm] (e) {expired};
+\node[fin,below=12mm of r] (f1) {};
+\node[fin,below=12mm of e] (f2) {};
+
+\draw[arr] (i) -- node[ev,above=1mm,text width=30mm]{student.request\\{[Match active, lịch thuộc lịch rảnh, không trùng]}} (p);
+\draw[arr] (p) -- node[ev,above=1mm,text width=42mm]{tutor.pay\_success\\{[đúng gia sư, còn hạn, kiểm tra lại lịch]}\\/ Transaction = succeeded} (c);
+\draw[arr] (p.north west) ++(4mm,0) to[out=110,in=70,looseness=6] node[ev,above]{tutor.pay\_failed / ghi PaymentEvent failed} ($(p.north east)+(-4mm,0)$);
+\draw[arr] (p) -- node[ev,left=1mm,text width=34mm,align=right]{tutor.reject {[còn hạn]}\\/ lưu lý do, hủy phí chờ} (r);
+\draw[arr] (p) -- node[ev,right=1mm,text width=38mm,align=left]{clock.tick hoặc list.read\\{[now $\geq$ expiresAt]}\\/ hủy phí chờ, giải phóng lịch} (e);
+\draw[arr] (c.north east) ++(-5mm,0) to[out=70,in=110,looseness=6] node[ev,above]{gửi lại cùng attemptId / trả kết quả cũ} ($(c.north west)+(5mm,0)$);
+\draw[arr] (r) -- (f1);
+\draw[arr] (e) -- (f2);
+\end{tikzpicture}
+\end{document}

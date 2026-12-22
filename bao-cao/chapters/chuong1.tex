@@ -1,0 +1,171 @@
+% =====================================================================
+%  CHƯƠNG 1 – TỔNG QUAN ĐỀ TÀI & KHẢO SÁT YÊU CẦU
+%  Phụ trách: Công
+%  Nguồn đối chiếu: repo github.com/manhdau2006/mindmatch, nhánh develop
+% =====================================================================
+\chapter{Tổng quan đề tài và khảo sát yêu cầu}
+\label{chap:tongquan}
+\owner{Công}
+
+% ---------------------------------------------------------------------
+\section{Bối cảnh và lý do chọn đề tài}
+\label{sec:boicanh}
+
+\subsection{Thực trạng tìm gia sư truyền thống}
+Nhu cầu học thêm của học sinh, sinh viên và người đi làm tại Việt Nam rất lớn, từ ôn thi
+các môn văn hóa đến luyện ngoại ngữ, lập trình hay kỹ năng mềm. Tuy vậy, việc tìm một gia
+sư phù hợp hiện nay vẫn chủ yếu dựa vào người quen giới thiệu, trung tâm gia sư hoặc các
+hội nhóm trên mạng xã hội. Cách làm này bộc lộ nhiều hạn chế:
+
+\begin{itemize}
+  \item \textbf{Tốn thời gian sàng lọc:} người học phải đọc hàng chục bài đăng, tự so sánh
+        môn dạy, mức học phí, hình thức học và lịch rảnh, rồi nhắn tin hỏi lại từng người.
+  \item \textbf{Thiếu minh chứng năng lực:} thông tin trong bài đăng do gia sư tự khai,
+        không có bên thứ ba xác minh bằng cấp hay kinh nghiệm, cũng không có đánh giá
+        công khai từ người học trước.
+  \item \textbf{Khó chốt lịch học:} hai bên trao đổi lịch qua tin nhắn nên dễ nhầm, dễ trùng
+        với lớp khác của gia sư; khi một bên đổi ý thì không có cơ chế giữ chỗ hay
+        giải phóng lịch rõ ràng.
+  \item \textbf{Rủi ro bùng lịch, bùng lớp:} gia sư nhận lời rồi không đến, hoặc người học
+        đặt nhiều nơi cùng lúc; không có ràng buộc nào giúp hai bên cam kết.
+  \item \textbf{Thiếu kênh xử lý vi phạm:} khi có hành vi thiếu chuẩn mực, người dùng
+        không có nơi báo cáo và không có người kiểm duyệt.
+\end{itemize}
+
+\subsection{Giải pháp của MindMatch}
+\textbf{MindMatch – Match Your Mind, Find Your Mentor} là nền tảng web kết nối học viên
+với gia sư (mentor), lấy cảm hứng từ trải nghiệm ``quẹt thẻ'' của các ứng dụng hẹn hò để
+việc tìm gia sư trở nên nhanh và trực quan. Các điểm chính của giải pháp:
+
+\begin{itemize}
+  \item \textbf{Quẹt thẻ ghép đôi (Swipe Matching):} học viên khai báo nguyện vọng (môn
+        học, trình độ, ngân sách, hình thức học, lịch rảnh). Hệ thống tính điểm phù hợp có
+        trọng số (mặc định: môn học 35\%, ngân sách 20\%, lịch 20\%, hình thức 15\%,
+        kinh nghiệm 10\%) và hiển thị thẻ gia sư theo thứ tự phù hợp. Người dùng chọn
+        \emph{Like}, \emph{Pass} hoặc \emph{Super Like}. Khi hai bên cùng quan tâm,
+        hệ thống tạo \emph{Match} và mở hội thoại chat.
+  \item \textbf{Kiểm duyệt hồ sơ gia sư (KYC):} tài khoản đăng ký vai trò gia sư chỉ được
+        cấp quyền \texttt{tutor} sau khi một Admin khác duyệt hồ sơ. Nhờ vậy, mọi gia sư
+        hiển thị trên thẻ đều đã được xác minh.
+  \item \textbf{Đặt lịch định kỳ có giữ chỗ:} sau khi Match, học viên (hoặc phụ huynh) gửi
+        yêu cầu lớp học định kỳ theo các thứ trong tuần và khung giờ thuộc lịch rảnh của
+        gia sư. Lịch được \emph{giữ độc quyền} tối đa 24 giờ trong lúc chờ gia sư phản hồi,
+        hệ thống chặn mọi yêu cầu trùng lịch.
+  \item \textbf{Phí nhận lớp:} gia sư trả một khoản phí nhận lớp cố định (mặc định
+        100.000\,đ, Admin cấu hình được) để xác nhận lớp. Khoản phí đóng vai trò cam kết
+        của gia sư và là nguồn thu của nền tảng. Học phí định kỳ do hai bên tự thỏa thuận
+        ngoài hệ thống.
+  \item \textbf{Tương tác và đánh giá:} chat thời gian thực, đánh giá 5 sao sau buổi học,
+        báo cáo vi phạm và Admin xử lý khóa tài khoản.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Mục tiêu và phạm vi hệ thống}
+\label{sec:muctieu}
+
+\subsection{Mục tiêu}
+Đồ án hướng tới xây dựng một hệ thống chạy được trọn vẹn luồng nghiệp vụ, với các mục tiêu
+cụ thể sau (được đối chiếu lại ở mục~\ref{sec:ketqua}):
+
+\begin{enumerate}[label=\textbf{MT\arabic*.},leftmargin=1.6cm]
+  \item Đăng ký, đăng nhập an toàn bằng Firebase Authentication, có xác minh email và phân
+        quyền ba vai trò học viên, gia sư, Admin.
+  \item Quản lý hồ sơ gia sư, nguyện vọng học viên và quy trình Admin duyệt gia sư.
+  \item Gợi ý và ghép đôi gia sư bằng cơ chế quẹt thẻ, có điểm phù hợp theo trọng số.
+  \item Gia sư thiết lập lịch rảnh hằng tuần, hệ thống bảo đảm không trùng lịch.
+  \item Học viên gửi yêu cầu lớp định kỳ; gia sư từ chối hoặc trả phí để nhận lớp; yêu cầu
+        tự hết hạn và giải phóng lịch; xử lý đúng khi nhiều yêu cầu đến đồng thời.
+  \item Chat thời gian thực giữa hai bên đã Match; đánh giá, báo cáo vi phạm và Admin xử lý.
+  \item Có bộ kiểm thử tự động cho các luồng nghiệp vụ quan trọng.
+\end{enumerate}
+
+\subsection{Các tác nhân của hệ thống}
+\begin{itemize}
+  \item \textbf{Học viên (\texttt{student}):} người học hoặc phụ huynh đặt lịch thay con. Học
+        viên khai báo nguyện vọng, quẹt thẻ gia sư, chat với gia sư đã Match, gửi yêu cầu
+        lớp định kỳ, theo dõi trạng thái lớp, đánh giá gia sư và báo cáo vi phạm.
+  \item \textbf{Gia sư / Mentor (\texttt{tutor}):} người dạy đã được Admin duyệt hồ sơ. Gia sư
+        cập nhật hồ sơ dạy (môn, trình độ, học phí theo giờ, hình thức), thiết lập lịch
+        rảnh hằng tuần, phản hồi lượt quan tâm, nhận hoặc từ chối yêu cầu lớp và trả phí
+        nhận lớp, quản lý danh sách học viên và mục tiêu học tập.
+  \item \textbf{Quản trị viên (\texttt{admin}):} duyệt hồ sơ gia sư, xử lý báo cáo vi phạm và
+        khóa tài khoản, theo dõi toàn bộ yêu cầu đặt lịch, giao dịch phí, và cấu hình mức
+        phí nhận lớp.
+\end{itemize}
+
+\subsection{Luồng nghiệp vụ tổng quát}
+Hệ thống được thiết kế theo một luồng khép kín gồm chín bước như Hình~\ref{fig:luongnghiepvu}.
+Người dùng đăng ký tài khoản và xác minh email (1), hoàn tất hồ sơ theo vai trò (2). Hồ sơ gia
+sư phải được Admin duyệt (3) trước khi xuất hiện trên thẻ. Học viên quẹt thẻ (4); khi hai bên
+cùng quan tâm, hệ thống tạo Match và mở hội thoại chat (5). Học viên gửi yêu cầu lớp định kỳ
+(6), lịch được giữ tối đa 24 giờ. Gia sư từ chối hoặc trả phí nhận lớp (7). Khi thanh toán
+thành công, lớp chuyển sang trạng thái \emph{đã xác nhận} (8), hai bên học theo lịch và
+học viên có thể đánh giá hoặc báo cáo (9).
+
+\hinh[1.0]{chuong1_luong_nghiep_vu.png}{Luồng nghiệp vụ tổng quát của MindMatch}{fig:luongnghiepvu}
+
+\subsection{Phạm vi}
+\textbf{Trong phạm vi đồ án:}
+\begin{itemize}
+  \item Ứng dụng web (responsive) cho ba vai trò, chạy trên môi trường local (frontend Vite,
+        backend Node.js, PostgreSQL) cùng Firebase Authentication và Firestore.
+  \item Năm phân hệ: Xác thực \& KYC; Quẹt thẻ \& Ghép đôi; Quản lý lịch trình;
+        Đặt lịch \& Thanh toán; Tương tác thời gian thực \& Đánh giá.
+  \item Thanh toán phí nhận lớp ở chế độ \emph{mô phỏng} (\texttt{PAYMENT\_MODE=local}): gia sư
+        chọn kết quả thành công hoặc thất bại để kiểm thử đầy đủ các nhánh nghiệp vụ.
+\end{itemize}
+
+\textbf{Ngoài phạm vi đồ án:}
+\begin{itemize}
+  \item Kết nối cổng thanh toán thật (VNPAY, MoMo) và đối soát tiền thật. Mã nguồn có sẵn
+        bộ xử lý webhook Stripe ở chế độ test cho luồng đặt từng buổi cũ, chưa dùng cho
+        luồng lớp định kỳ.
+  \item Thu hộ và chi trả học phí định kỳ giữa học viên và gia sư.
+  \item Phòng học trực tuyến (video call), ứng dụng di động native và triển khai production.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Công nghệ sử dụng}
+\label{sec:congnghe}
+
+\begin{table}[H]
+\centering
+\caption{Công nghệ sử dụng trong hệ thống}
+\label{tab:techstack}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\linewidth}{|l|>{\raggedright\arraybackslash}p{4.4cm}|X|}
+\hline
+\rowcolor{gray!20}\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò} \\ \hline
+Frontend          & React 18, Vite 5, Tailwind CSS 3, React Router 6, Lucide React
+                  & Giao diện SPA cho học viên, gia sư, Admin; định tuyến và bảo vệ trang theo vai trò \\ \hline
+Backend           & Node.js, Express 5
+                  & REST API cho các phân hệ \texttt{/api/matching}, \texttt{/api/bookings},
+                    \texttt{/api/reviews}, \texttt{/api/reports}, \texttt{/api/admin} \\ \hline
+Cơ sở dữ liệu     & PostgreSQL, Prisma ORM 6
+                  & Lưu dữ liệu nghiệp vụ; migration có phiên bản; transaction và khóa hàng
+                    \texttt{SELECT ... FOR UPDATE} chống đặt trùng \\ \hline
+Thời gian thực    & Socket.IO 4 (server và \texttt{socket.io-client})
+                  & Chat, trạng thái online, đang gõ; sự kiện \texttt{booking\_updated} báo cập nhật lớp \\ \hline
+Xác thực          & Firebase Authentication, Cloud Firestore, \texttt{firebase-admin}
+                  & Đăng ký, đăng nhập, xác minh email; lưu hồ sơ onboarding; backend xác minh
+                    ID token và đồng bộ tài khoản sang PostgreSQL \\ \hline
+Thanh toán        & Mô phỏng local (\texttt{PAYMENT\_MODE=local}); thư viện Stripe (test mode)
+                  & Thu phí nhận lớp của gia sư, chống thanh toán lặp bằng \texttt{attemptId} \\ \hline
+Kiểm thử          & \texttt{node:test}, React Test Renderer, Firebase Emulator
+                  & Kiểm thử API với PostgreSQL thật, kiểm thử Firestore rules và giao diện \\ \hline
+Quản lý mã nguồn  & Git, GitHub (nhánh \texttt{feature/*}, \texttt{integration/*}, \texttt{develop})
+                  & Mỗi thành viên phát triển trên nhánh riêng, tích hợp qua nhánh \texttt{develop} \\ \hline
+\end{tabularx}
+\end{table}
+
+\textbf{Lý do lựa chọn.} React kết hợp Vite cho tốc độ phát triển nhanh, hệ sinh thái lớn và
+phù hợp với kinh nghiệm của nhóm. Firebase Authentication giúp nhóm không phải tự xây dựng
+cơ chế lưu mật khẩu, gửi email xác minh hay quản lý phiên đăng nhập. Ngược lại, các nghiệp vụ
+có ràng buộc chặt như giữ lịch, chống trùng lịch và ghi nhận thanh toán đòi hỏi transaction
+và khóa dữ liệu, nên nhóm chọn PostgreSQL thay vì chỉ dùng Firestore. Prisma cung cấp schema
+khai báo dùng chung cho cả nhóm, sinh migration tự động và truy vấn có kiểu rõ ràng.
+Socket.IO tự động chuyển sang long-polling khi WebSocket bị chặn và hỗ trợ chia phòng theo
+người dùng, thuận tiện cho cả chat lẫn thông báo cập nhật lớp học
+\cite{react_docs,firebase_docs,prisma_docs,socketio_docs}. Mã nguồn đầy đủ của dự án
+nằm tại \cite{mindmatch_repo}.

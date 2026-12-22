@@ -1,0 +1,87 @@
+% =====================================================================
+%  2.1 KIẾN TRÚC HỆ THỐNG & THIẾT KẾ CƠ SỞ DỮ LIỆU
+%  Khung: Công. Mô tả bảng: mỗi người điền trong file bang_<ten>.tex
+%  Danh sách bảng lấy theo server/prisma/schema.prisma (nhánh develop)
+% =====================================================================
+\section{Kiến trúc hệ thống và thiết kế cơ sở dữ liệu}
+\label{sec:kientruc}
+\owner{Công (khung) + cả nhóm}
+
+\subsection{Kiến trúc tổng thể}
+MindMatch theo mô hình \textbf{client--server ba tầng}, minh họa ở Hình~\ref{fig:kientruc}.
+
+\begin{itemize}
+  \item \textbf{Tầng trình bày (Client):} ứng dụng một trang (SPA) viết bằng React và đóng gói
+        bằng Vite. Người dùng đăng nhập trực tiếp với Firebase Authentication qua Firebase SDK
+        và nhận \emph{ID token}. Mọi lời gọi REST đến backend đều gửi kèm token trong header
+        \texttt{Authorization: Bearer <token>}. Kết nối Socket.IO cũng xác thực bằng token
+        này.
+  \item \textbf{Tầng nghiệp vụ (Backend):} máy chủ Node.js/Express chia router theo phân hệ.
+        Middleware \texttt{requireAuth} xác minh token bằng \texttt{firebase-admin}, rồi ánh xạ
+        UID Firebase sang bản ghi \texttt{users} trong PostgreSQL qua cột \texttt{firebaseUid}.
+        Nếu chưa có bản ghi, middleware tạo mới (\emph{provisioning}) và lấy vai trò từ hồ sơ
+        đã duyệt. Logic nghiệp vụ tách khỏi router thành các module dịch vụ
+        (\texttt{recurringBookingService}, \texttt{recurrence}, \texttt{matchingScore}...).
+        Socket.IO chạy trên cùng máy chủ HTTP. Ngoài ra có một \emph{worker} chạy mỗi 15 giây
+        để chuyển các yêu cầu giữ lịch quá hạn sang trạng thái hết hạn.
+  \item \textbf{Tầng dữ liệu:} PostgreSQL lưu toàn bộ dữ liệu nghiệp vụ, truy cập qua Prisma
+        ORM. Firestore chỉ lưu hồ sơ onboarding và hồ sơ đăng ký gia sư phục vụ quy trình
+        duyệt, được bảo vệ bằng Firestore Security Rules.
+\end{itemize}
+
+Khi chạy local để phát triển và trình diễn (\texttt{AUTH\_MODE=dev}), backend chấp nhận
+header \texttt{x-user-id} để chọn danh tính nhanh. Chế độ này bị vô hiệu hóa khi
+\texttt{NODE\_ENV} không phải \texttt{development} hoặc \texttt{test}.
+
+\hinh[0.95]{chuong2/kien_truc_tong_the.png}{Kiến trúc tổng thể hệ thống MindMatch}{fig:kientruc}
+
+\subsection{Sơ đồ thực thể liên kết (ERD) tổng thể}
+Cơ sở dữ liệu dùng chung một file \texttt{schema.prisma} cho cả nhóm. Mỗi phân hệ bổ sung
+bảng của mình qua một migration riêng, áp dụng theo thứ tự thời gian. Bảng \texttt{users}
+là trung tâm: hầu hết các bảng khác tham chiếu tới người dùng. Bảng \texttt{matches} nối
+phân hệ Ghép đôi với phân hệ Đặt lịch, vì mỗi \texttt{bookings} phải thuộc về một Match
+đang hoạt động. Bảng \texttt{bookings} lại là điểm neo cho \texttt{transactions} (phí nhận
+lớp) và \texttt{reviews} (đánh giá sau buổi học). Hình~\ref{fig:erd} trình bày ERD rút gọn,
+chỉ ghi khóa và các thuộc tính tiêu biểu. Bảng~\ref{tab:dsbang} liệt kê đầy đủ các bảng.
+
+\hinh[1.0]{chuong2/erd_tong_the.png}{Sơ đồ ERD tổng thể của hệ thống}{fig:erd}
+
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|c|>{\ttfamily}l|l|>{\raggedright\arraybackslash}p{6.4cm}|}
+\caption{Danh sách các bảng trong cơ sở dữ liệu}\label{tab:dsbang}\\
+\hline
+\rowcolor{gray!20}\textbf{STT} & \normalfont\textbf{Tên bảng} & \textbf{Phân hệ} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\hline
+\rowcolor{gray!20}\textbf{STT} & \normalfont\textbf{Tên bảng} & \textbf{Phân hệ} & \textbf{Mô tả} \\ \hline
+\endhead
+1  & users               & Xác thực      & Tài khoản người dùng, vai trò, trạng thái khóa, liên kết UID Firebase \\ \hline
+2  & tutor\_profiles     & Xác thực / Ghép đôi & Hồ sơ dạy của gia sư: môn, trình độ, học phí theo giờ, hình thức, cờ đã xác minh, điểm đánh giá \\ \hline
+3  & mentee\_preferences & Ghép đôi      & Nguyện vọng của học viên và trọng số tính điểm phù hợp \\ \hline
+4  & match\_interactions & Ghép đôi      & Lượt quẹt Like / Pass / Super Like giữa hai người dùng \\ \hline
+5  & matches             & Ghép đôi      & Cặp học viên -- gia sư đã ghép đôi, cờ còn hoạt động \\ \hline
+6  & mentee\_goals       & Ghép đôi      & Mục tiêu học tập gia sư đặt cho từng học viên đã Match \\ \hline
+7  & weekly\_schedules   & Lịch trình    & Lịch rảnh hằng tuần của gia sư và lịch mong muốn của học viên \\ \hline
+8  & tutor\_slots        & Lịch trình    & Khung giờ theo ngày cụ thể (dữ liệu luồng đặt từng buổi trước đây) \\ \hline
+9  & bookings            & Đặt lịch \& Thanh toán & Yêu cầu lớp định kỳ, trạng thái và hạn giữ lịch \\ \hline
+10 & transactions        & Đặt lịch \& Thanh toán & Khoản phí gắn với mỗi booking, người trả, số tiền, trạng thái \\ \hline
+11 & payment\_events     & Đặt lịch \& Thanh toán & Nhật ký từng lần thử thanh toán, khóa chống gửi lặp \\ \hline
+12 & payment\_config     & Đặt lịch \& Thanh toán & Cấu hình phí nhận lớp và tỷ lệ hoa hồng (một dòng duy nhất) \\ \hline
+13 & withdrawals         & Đặt lịch \& Thanh toán & Yêu cầu rút tiền của gia sư (dữ liệu luồng cũ, phục vụ đối soát) \\ \hline
+14 & conversations       & Tương tác     & Hội thoại giữa một học viên và một gia sư \\ \hline
+15 & messages            & Tương tác     & Tin nhắn trong hội thoại, trạng thái đã đọc \\ \hline
+16 & reviews             & Tương tác     & Đánh giá 1--5 sao của học viên cho gia sư, gắn với booking \\ \hline
+17 & reports             & Tương tác     & Báo cáo vi phạm và kết quả xử lý của Admin \\ \hline
+\end{longtable}
+}
+
+\subsection{Mô tả chi tiết các bảng}
+\label{subsec:motabang}
+
+% Mỗi người tự điền bảng của mình trong file riêng:
+\input{chapters/chuong2/bang_nguyen}
+\input{chapters/chuong2/bang_thai}
+\input{chapters/chuong2/bang_manh}
+\input{chapters/chuong2/bang_cong}
+\input{chapters/chuong2/bang_linh}

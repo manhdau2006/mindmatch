@@ -1,0 +1,57 @@
+% !TEX program = xelatex
+% =====================================================================
+%  BÁO CÁO ĐỒ ÁN: MindMatch – Match Your Mind, Find Your Mentor
+%  Compiler: XeLaTeX  (Overleaf: Menu -> Compiler -> XeLaTeX)
+%
+%  QUY ƯỚC LÀM VIỆC NHÓM
+%  - Mỗi người CHỈ sửa file của mình (xem bảng bên dưới) để tránh đè nhau.
+%  - Ảnh để trong images/chuong2 hoặc images/chuong3, đặt tên có tiền tố
+%    tên người, VD: images/chuong2/thai_activity_swipe.png
+%  - Chỗ nào chưa viết thì để \todo{...} (hiện chữ đỏ), Linh rà lại cuối.
+%  - Ảnh chưa có thì vẫn dùng \hinh{...}: LaTeX sẽ vẽ khung giữ chỗ.
+%
+%  PHÂN CÔNG FILE
+%    front/bia.tex, front/phancong.tex .......... Linh
+%    chapters/chuong1.tex ........................ Công
+%    chapters/chuong2/2_1_kientruc_csdl.tex ...... Công (khung) + cả nhóm
+%    chapters/chuong2/bang_<ten>.tex ............. từng người (mô tả bảng CSDL)
+%    chapters/chuong2/2_2_1_nguyen.tex ........... Nguyên
+%    chapters/chuong2/2_2_2_thai.tex ............. Anh Thái
+%    chapters/chuong2/2_2_3_manh.tex ............. Mạnh
+%    chapters/chuong2/2_2_4_cong.tex ............. Công
+%    chapters/chuong2/2_2_5_linh.tex ............. Linh
+%    chapters/chuong3.tex ........................ cả nhóm (ảnh + mô tả)
+%    chapters/chuong4.tex ........................ Linh
+%    chapters/tailieu.tex ........................ ai dùng tài liệu nào tự thêm
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\input{preamble}
+
+\begin{document}
+
+% ---------------- Trang bìa & phần mở đầu ----------------
+\pagenumbering{gobble}
+\input{front/bia}
+
+\pagenumbering{roman}
+\input{front/phancong}
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+% ---------------- Nội dung chính ----------------
+\pagenumbering{arabic}
+\input{chapters/chuong1}
+\input{chapters/chuong2}
+\input{chapters/chuong3}
+\input{chapters/chuong4}
+
+% ---------------- Tài liệu tham khảo ----------------
+\input{chapters/tailieu}
+
+\end{document}

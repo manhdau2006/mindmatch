@@ -1,0 +1,190 @@
+% =====================================================================
+%  2.2.2 PHÂN HỆ QUẸT THẺ VÀ GHÉP ĐÔI
+%  Phụ trách: Anh Thái (Ngô Đức Anh Thái – 202416348)
+%  Ảnh: images/chuong2/thai_activity_swipe.png
+%  Mã nguồn: server/src/matchingScore.js, matchingStore.js, routes/matching.js
+%            src/pages/MenteePreferences.jsx, Matcher.jsx, MyMentees.jsx
+% =====================================================================
+\subsection{Phân hệ Quẹt thẻ và Ghép đôi}
+\label{subsec:ghepdoi}
+\owner{Anh Thái}
+\sloppy
+
+\subsubsection{Tổng quan chức năng}
+Phân hệ Quẹt thẻ và Ghép đôi giải quyết bài toán \emph{khám phá, lọc và kết nối đúng cặp
+học viên -- gia sư} trước khi hai bên chuyển sang nhắn tin và đặt lịch học. Thay vì chỉ hiển
+thị danh sách tìm kiếm tĩnh, hệ thống kết hợp \textbf{bộ lọc đa tiêu chí} với cơ chế
+\textbf{gợi ý theo điểm tương thích} (\emph{Match Score} 0--100\%) và thao tác quẹt thẻ hai
+chiều (\texttt{like}, \texttt{pass}, \texttt{superlike}). Phân hệ gồm bốn nhóm chức năng chính:
+
+\begin{itemize}
+  \item \textbf{Thiết lập nguyện vọng học tập (\texttt{/preferences}):} học viên chọn lĩnh
+        vực/môn học, trình độ hiện tại, mục tiêu học tập, ngân sách tối đa mỗi giờ, số năm
+        kinh nghiệm mong muốn, hình thức học, ma trận khung giờ rảnh (Sáng/Chiều/Tối $\times$
+        Thứ 2 -- Chủ nhật) và bộ trọng số ưu tiên 5 tiêu chí.
+  \item \textbf{Khám phá, lọc và xếp hạng gợi ý (\texttt{/matcher}):} hỗ trợ hai chế độ xem
+        song song là \emph{Thẻ vuốt} (tập trung từng hồ sơ nổi bật) và \emph{Danh sách kết hợp
+        bộ lọc nâng cao} (từ khóa, môn học, hình thức, học phí tối đa, kinh nghiệm tối thiểu,
+        đánh giá sao, điểm tương thích tối thiểu, thứ tự sắp xếp). Mỗi thẻ hiển thị điểm
+        tương thích, biểu đồ phân tích 5 tiêu chí và các lý do gợi ý cụ thể.
+  \item \textbf{Tương tác Like / Pass / Super Like và quản lý lượt thích:} người dùng có thể
+        bỏ qua (\texttt{pass}), thích (\texttt{like}) hoặc siêu thích (\texttt{superlike}) kèm
+        lời nhắn giới thiệu tối đa 300 ký tự; đồng thời xem tab \emph{Ai đã thích bạn} để phản
+        hồi ngay và hoàn tác (\emph{Undo}) thao tác khi chưa ghép đôi.
+  \item \textbf{Quản lý học viên đã Match (\texttt{/my-mentees}) và thống kê Dashboard:} gia
+        sư theo dõi danh sách học viên đang đồng hành, cập nhật trạng thái
+        (\texttt{active}/\texttt{paused}/\texttt{completed}), quản lý checklist mục tiêu tự
+        động đồng bộ tiến độ và ghi chú mentoring riêng tư.
+\end{itemize}
+
+Bảng~\ref{tab:api_matching} tóm tắt các API chính đặt dưới tiền tố \texttt{/api/matching}. Mọi
+API đều đi qua middleware xác thực Firebase (\texttt{requireFirebaseAuth}) và kiểm tra phân
+quyền vai trò ở backend: chỉ \texttt{student} và \texttt{tutor} được truy cập phân hệ,
+\texttt{/preferences} chỉ dành cho \texttt{student}, còn \texttt{/my-mentees} chỉ dành cho
+\texttt{tutor}.
+
+\begin{table}[H]
+\centering
+\caption{Các API chính của phân hệ Quẹt thẻ và Ghép đôi}
+\label{tab:api_matching}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{|l|>{\ttfamily}l|l|X|}
+\hline
+\rowcolor{gray!20}\textbf{Method} & \normalfont\textbf{Đường dẫn} & \textbf{Quyền} & \textbf{Chức năng} \\ \hline
+GET/PUT & /preferences & HV & Đọc hoặc lưu nguyện vọng học tập và bộ trọng số ưu tiên \\ \hline
+GET & /discover & HV, GS & Lấy danh sách ứng viên đã chấm điểm Match, hỗ trợ lọc \& sắp xếp \\ \hline
+POST & /interactions & HV, GS & Gửi \texttt{like}/\texttt{pass}/\texttt{superlike} (+ \texttt{introMessage}); tự tạo Match \& Chat nếu khớp hai chiều \\ \hline
+DELETE & /interactions/:targetUserId & HV, GS & Hoàn tác lượt quẹt khi hai bên chưa Match \\ \hline
+GET & /likes & HV, GS & Danh sách \texttt{incoming} (ai đã thích mình) và \texttt{outgoing} (đã thích) \\ \hline
+GET/DELETE & /matches(/:matchId) & HV, GS & Xem danh sách đã Match kèm \texttt{conversationId} hoặc hủy kết nối \\ \hline
+GET/PATCH & /my-mentees(/:matchId) & GS & Xem danh sách học viên, cập nhật trạng thái, tiến độ và ghi chú riêng \\ \hline
+POST/PATCH/DEL & /my-mentees/:id/goals & GS & Thêm, đánh dấu hoàn thành hoặc xóa mục tiêu; tự cập nhật \texttt{progress} \\ \hline
+GET & /stats & HV, GS & Thống kê tổng hợp phục vụ trang Dashboard \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Biểu đồ hoạt động luồng quẹt thẻ}
+Hình~\ref{fig:act_swipe} mô tả toàn bộ quy trình hoạt động từ khi người dùng mở màn hình
+\texttt{/matcher} đến lúc hình thành kết nối ghép đôi. Quy trình gồm 5 bước nối tiếp:
+
+\begin{enumerate}
+  \item \textbf{Nạp danh sách gợi ý:} client gọi \texttt{GET /api/matching/discover} kèm các
+        tham số lọc. Backend loại bỏ người dùng bị khóa, các cặp đã Match đang hoạt động và
+        các hồ sơ đã tương tác (trừ khi bật tùy chọn xem lại), rồi tính điểm tương thích và
+        sắp xếp giảm dần.
+  \item \textbf{Chọn hành động tương tác:} người dùng xem thông tin chi tiết, bảng phân tích
+        điểm và chọn một trong ba thao tác \texttt{pass}, \texttt{like} hoặc
+        \texttt{superlike} (có thể nhập thêm lời nhắn giới thiệu).
+  \item \textbf{Xác thực và lưu tương tác:} backend kiểm tra cặp vai trò hợp lệ (bắt buộc một
+        bên \texttt{student}, một bên \texttt{tutor}) và ghi nhận vào bảng
+        \texttt{match\_interactions} bằng thao tác \texttt{upsert}. Nếu là \texttt{pass}, luồng
+        kết thúc ngay và chuyển sang hồ sơ tiếp theo.
+  \item \textbf{Kiểm tra điều kiện khớp hai chiều:} với \texttt{like} hoặc \texttt{superlike},
+        backend truy vấn chiều ngược lại \texttt{(toUserId $\rightarrow$ fromUserId)}. Nếu đối
+        phương chưa thích lại, hệ thống trả về \texttt{matched = false} và đưa hồ sơ vào mục
+        chờ phản hồi.
+  \item \textbf{Tạo Match và mở phòng Chat tự động:} khi cả hai bên cùng thích nhau, backend
+        tạo bản ghi \texttt{matches}, khởi tạo hội thoại trong \texttt{conversations}, chèn tin
+        nhắn mở đầu (nếu có \texttt{introMessage}) và phát sự kiện thời gian thực tới cả hai
+        tài khoản để hiển thị hộp thoại \emph{``It's a Match!''}.
+\end{enumerate}
+
+\hinh[0.9]{chuong2/thai_activity_swipe.png}{Biểu đồ hoạt động luồng quẹt thẻ (Like / Pass / Super Like) và tạo Match}{fig:act_swipe}
+
+\subsubsection{Thuật toán gợi ý gia sư}
+Thuật toán tính điểm tương thích được cài đặt dưới dạng module thuần tại
+\texttt{server/src/matchingScore.js} để dễ kiểm thử đơn vị và sử dụng đối xứng cho cả hai vai
+trò (học viên tìm gia sư và gia sư khám phá học viên).
+
+\paragraph{Chuẩn hóa trọng số.} Từ năm trọng số thô người dùng cấu hình trong
+\texttt{mentee\_preferences.weights} (mặc định: chuyên môn $35$, ngân sách $20$, lịch rảnh
+$20$, hình thức/khu vực $15$, kinh nghiệm/ngôn ngữ $10$), hàm \texttt{normalizeWeights} chuẩn
+hóa thành bộ trọng số $w_k \geq 0$ sao cho $\sum_{k=1}^{5} w_k = 100$. Điểm tổng hợp
+$S \in [0, 100]$ là trung bình có trọng số của năm điểm thành phần $s_k \in [0, 100]$:
+\begin{equation}
+  \label{eq:match_score}
+  S = \operatorname{round}\!\left(\frac{1}{100}\sum_{k \in \{\text{subject, budget, schedule, mode, experience}\}} w_k \cdot s_k\right)
+\end{equation}
+
+\paragraph{Cách tính năm thành phần điểm.}
+\begin{itemize}
+  \item \textbf{Chuyên môn ($s_{\text{subject}}$):} chuẩn hóa chuỗi không dấu và không phân
+        biệt hoa thường. Mỗi môn học viên cần được cộng $1{,}0$ điểm nếu khớp chính xác với môn
+        gia sư dạy, hoặc $0{,}75$ điểm nếu khớp từng phần (chuỗi con), sau đó quy đổi theo tỷ
+        lệ trên tổng số môn học viên yêu cầu.
+  \item \textbf{Ngân sách ($s_{\text{budget}}$):} đạt $100$ nếu học phí theo giờ $p$ của gia sư
+        không vượt quá ngân sách tối đa $B$ của học viên ($p \leq B$). Nếu vượt quá nhưng trong
+        ngưỡng $40\%$, điểm giảm tuyến tính theo công thức
+        $s_{\text{budget}} = \operatorname{round}\!\bigl(100 \cdot (1 - \frac{p - B}{0{,}4B})\bigr)$;
+        vượt trên $40\%$ nhận $0$ điểm. Trường hợp học viên không giới hạn ngân sách, tiêu chí
+        nhận mức nền $85$.
+  \item \textbf{Lịch học ($s_{\text{schedule}}$):} tính tỷ lệ số khung giờ trùng nhau giữa
+        \texttt{preferredSlots} và \texttt{availableSlots}. Nếu trùng từ 2 khung giờ trở lên,
+        điểm được nhân hệ số khuyến khích $1{,}15$ (chặn trên $100$).
+  \item \textbf{Hình thức và khu vực ($s_{\text{mode}}$):} đạt $100$ khi gia sư hỗ trợ đúng
+        hình thức mong muốn hoặc dạy \texttt{hybrid}; nếu chọn \texttt{offline}, hệ thống đối
+        chiếu thêm khu vực (\texttt{location}) và hạ điểm xuống $50$ nếu khác thành phố, hoặc
+        $20$--$25$ nếu trái hẳn hình thức.
+  \item \textbf{Kinh nghiệm và ngôn ngữ ($s_{\text{experience}}$):} kết hợp $65\%$ mức đáp ứng
+        số năm kinh nghiệm tối thiểu và $35\%$ tỷ lệ trùng khớp ngôn ngữ giao tiếp.
+\end{itemize}
+
+Song song với điểm số, hàm \texttt{calculateMatchScore} sinh mảng \texttt{breakdown} (điểm
+từng tiêu chí) và \texttt{reasons} (tối đa 4 lý do ngắn gọn, ví dụ \emph{``Khớp 2/2 môn''},
+\emph{``Học phí trong ngân sách''}, \emph{``Trùng 3 khung giờ rảnh''}) để giải thích trực quan
+ngay trên thẻ gợi ý (Đoạn mã~\ref{lst:goiy}). Ở bước xếp hạng mặc định (\texttt{sort = score}),
+danh sách được sắp xếp theo thứ tự ưu tiên: \texttt{matchScore} giảm dần $\rightarrow$ đã thích
+mình trước (\texttt{likedMe}) $\rightarrow$ điểm đánh giá \texttt{rating} giảm dần.
+
+\begin{lstlisting}[language=Java,escapeinside={(*}{*)},caption={Tính điểm tương thích có trọng số (server/src/matchingScore.js, rút gọn)},label={lst:goiy}]
+export function calculateMatchScore(preference, tutorProfile) {
+  const weights = normalizeWeights(preference?.weights); (*\textit{\color{green!50!black}// chuẩn hóa tổng = 100}*)
+  const subjectRes = scoreSubjects(preference?.subjects, tutorProfile.subjects);
+  const budgetRes = scoreBudget(preference?.maxBudget, tutorProfile.hourlyRate);
+  const scheduleRes = scoreSchedule(preference?.preferredSlots, tutorProfile.availableSlots);
+  const modeRes = scoreModeAndLocation(
+    preference?.preferredMode, preference?.location,
+    tutorProfile.teachingMode, tutorProfile.location
+  );
+  const expRes = scoreExperienceAndLanguages(
+    preference?.minExperienceYears, preference?.languages,
+    tutorProfile.experienceYears, tutorProfile.languages, tutorProfile.rating
+  );
+  const breakdown = {
+    subject: subjectRes.score, budget: budgetRes.score,
+    schedule: scheduleRes.score, mode: modeRes.score, experience: expRes.score,
+  };
+  const weighted = (breakdown.subject * weights.subject + breakdown.budget * weights.budget
+    + breakdown.schedule * weights.schedule + breakdown.mode * weights.mode
+    + breakdown.experience * weights.experience) / 100;
+  return { score: Math.round(weighted), weights, breakdown, reasons: [...] };
+}
+\end{lstlisting}
+
+\subsubsection{Xử lý tạo Match}
+Khi \texttt{POST /api/matching/interactions} ghi nhận thao tác \texttt{like} hoặc
+\texttt{superlike} và phát hiện bản ghi ngược chiều trong \texttt{match\_interactions} cũng mang
+trạng thái \texttt{like}/\texttt{superlike}, hàm \texttt{recordInteraction} thực hiện chuỗi
+xử lý liên kết liên phân hệ:
+
+\begin{enumerate}
+  \item Xác định vai trò \texttt{studentId} và \texttt{tutorId}, tính điểm tương thích hiện
+        tại bằng \texttt{calculateMatchScore} và gọi \texttt{prisma.match.upsert} với
+        \texttt{active = true}, \texttt{status = 'active'}, \texttt{source = 'matcher'}. Việc
+        dùng \texttt{upsert} trên khóa duy nhất \texttt{(studentId, tutorId)} đảm bảo an toàn
+        khi người dùng gửi lặp yêu cầu hoặc kết nối lại sau khi hủy Match trước đó.
+  \item Tái sử dụng hàm \texttt{createConversation(studentId, tutorId)} của phân hệ Tương tác
+        để mở sẵn phòng chat. Nếu phòng chat chưa có tin nhắn nào và một trong hai bên có gửi
+        kèm \texttt{introMessage}, hệ thống tự động tạo tin nhắn mở đầu tương ứng.
+  \item Qua Socket.IO, server đưa tất cả socket đang kết nối của hai tài khoản vào phòng hội
+        thoại mới (\texttt{socketsJoin}), đồng thời phát hai sự kiện
+        \texttt{conversation\_created} và \texttt{match\_created} tới phòng riêng của từng
+        người dùng (\texttt{user:<id>}).
+  \item Backend trả về HTTP \texttt{201} kèm \texttt{matched: true}, \texttt{matchScore},
+        thông tin \texttt{partner} và \texttt{conversationId}. Trên giao diện
+        \texttt{Matcher.jsx}, hộp thoại chúc mừng \emph{``It's a Match!''} bật lên ngay lập tức
+        với nút \emph{Nhắn tin ngay} dẫn thẳng sang trang \texttt{/messages}, đồng thời cặp
+        ghép đôi mới có thể đặt lịch học định kỳ ngay trên trang \texttt{/bookings}.
+\end{enumerate}
+\fussy

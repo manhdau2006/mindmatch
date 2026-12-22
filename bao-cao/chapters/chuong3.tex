@@ -1,0 +1,261 @@
+% =====================================================================
+%  CHƯƠNG 3 – TRIỂN KHAI VÀ KẾT QUẢ ĐẠT ĐƯỢC
+%  Cả nhóm: mỗi người nộp ảnh màn hình + mô tả cho phần của mình
+%  Ảnh: images/chuong3/<ten>_*.png
+%  Dưới mỗi ảnh: chức năng màn hình + API backend tương ứng
+% =====================================================================
+\chapter{Triển khai và kết quả đạt được}
+\label{chap:trienkhai}
+
+\section{Giao diện người dùng và các luồng hoạt động thực tế}
+\label{sec:giaodien}
+Các ảnh chụp màn hình dưới đây được trình bày theo đúng trình tự trải nghiệm của người dùng
+trên hệ thống MindMatch, từ đăng ký tài khoản, quẹt thẻ ghép đôi, thiết lập lịch học,
+đặt lịch và thanh toán phí nhận lớp đến tương tác thời gian thực và quản trị hệ thống.
+
+% ---------------------------------------------------------------------
+\subsection{Đăng ký tài khoản và duyệt KYC}
+\owner{Nguyên}
+\hinh[0.87]{chuong3/nguyen_dangky.png}{Màn hình đăng ký tài khoản tại \texttt{/login}}{fig:ui_dangky}
+\noindent\textbf{Chức năng.} Khách chọn \emph{Tạo tài khoản}, nhập email và mật khẩu, rồi mở liên kết
+xác thực. Sau khi xác thực, trang \texttt{/onboarding} nhận thông tin hồ sơ và vai trò đã chọn.
+
+\noindent\textbf{API và dịch vụ.} Firebase Authentication tạo tài khoản và gửi liên kết xác thực.
+Sau khi hồ sơ Firestore được lưu, \texttt{POST /api/auth/provision} nhận Firebase ID token để
+đồng bộ người dùng vào PostgreSQL.
+
+\hinh[0.92]{chuong3/nguyen_admin_kyc.png}{Màn hình Admin kiểm duyệt hồ sơ gia sư tại \texttt{/admin/tutors}}{fig:ui_kyc}
+\noindent\textbf{Chức năng.} Admin lọc hồ sơ theo trạng thái, xem thông tin đã nộp, duyệt hoặc từ chối
+kèm lý do. Gia sư theo dõi kết quả tại \texttt{/profile} và có thể gửi lại sau khi chỉnh sửa.
+
+\noindent\textbf{API và dịch vụ.} Giao diện đọc \path{tutorApplications/{uid}} và ghi quyết định
+bằng transaction Firestore. Quy tắc Firestore kiểm tra custom claim Admin, email đã xác thực
+và UID người duyệt khác UID chủ hồ sơ.
+
+% ---------------------------------------------------------------------
+\subsection{Quẹt thẻ và thông báo ghép đôi}
+\owner{Anh Thái}
+\sloppy
+Phân hệ gồm ba màn hình chính: \texttt{/preferences} (\texttt{MenteePreferences.jsx}) cho học
+viên thiết lập nguyện vọng và trọng số ưu tiên, \texttt{/matcher} (\texttt{Matcher.jsx}) cho
+tìm kiếm, lọc, quẹt thẻ và theo dõi lượt thích, và \texttt{/my-mentees}
+(\texttt{MyMentees.jsx}) cho gia sư quản lý danh sách học viên đã Match kèm checklist mục
+tiêu và ghi chú riêng tư.
+
+\hinh[0.8]{chuong3/thai_swipe.png}{Màn hình khám phá và quẹt thẻ gia sư trên trang \texttt{/matcher}}{fig:ui_swipe}
+\textbf{Chức năng:} hiển thị danh sách gia sư gợi ý đã được chấm điểm tương thích
+(\% Match Score) kèm thanh tìm kiếm, bộ lọc nâng cao (môn học, hình thức, học phí tối đa,
+kinh nghiệm, đánh giá, độ phù hợp tối thiểu) và nút chuyển đổi giữa chế độ \emph{Thẻ vuốt} và
+\emph{Danh sách}. Người dùng có thể mở bảng phân tích 5 tiêu chí tương thích và chọn
+\emph{Bỏ qua}, \emph{Siêu thích} hoặc \emph{Thích} (có thể gửi kèm lời nhắn giới thiệu).\\
+\textbf{API:} \texttt{GET /api/matching/discover}, \texttt{GET/PUT /api/matching/preferences},
+\texttt{POST /api/matching/interactions}, \texttt{DELETE /api/matching/interactions/:targetUserId}.
+
+\hinh[0.8]{chuong3/thai_its_a_match.png}{Hộp thoại thông báo ``It's a Match!'' khi hai bên cùng thích nhau}{fig:ui_match}
+\textbf{Chức năng:} khi người dùng thích lại một hồ sơ trong tab \emph{Lượt thích} (hoặc khi
+hai bên cùng thích nhau ở tab \emph{Khám phá}), hệ thống tạo bản ghi Match, mở sẵn phòng chat
+kèm lời nhắn giới thiệu và bật hộp thoại \emph{``It's a Match!''} hiển thị ảnh đại diện hai
+bên, điểm tương thích và nút \emph{Nhắn tin ngay} chuyển sang \texttt{/messages}.\\
+\textbf{API:} \texttt{POST /api/matching/interactions}, \texttt{GET /api/matching/likes},
+\texttt{GET /api/matching/matches}; sự kiện Socket.IO \texttt{match\_created} và
+\texttt{conversation\_created}.
+\fussy
+
+% ---------------------------------------------------------------------
+% ---------------------------------------------------------------------
+\subsection{Chọn khung giờ rảnh}
+\owner{Mạnh}
+
+\hinh[0.8]{chuong3/manh_timeslot.png}
+{Màn hình chọn khung giờ rảnh}
+{fig:ui_timeslot}
+
+\textbf{Chức năng:} Tại trang \texttt{/availability},
+học viên và gia sư có thể thiết lập lịch rảnh hằng tuần
+bằng cách lựa chọn các ngày trong tuần, số buổi đề xuất,
+giờ bắt đầu và giờ kết thúc. Sau khi hoàn tất, người dùng
+nhấn \emph{Lưu lịch tuần} để cập nhật thông tin.
+
+Trong ví dụ ở Hình~\ref{fig:ui_timeslot}, gia sư có thể
+nhận dạy vào thứ Hai, thứ Tư và thứ Sáu, từ 18:00 đến
+20:00 với tần suất đề xuất là 3 buổi mỗi tuần.
+
+Phía dưới phần thiết lập là lịch tuần, cho phép người dùng
+theo dõi các buổi học và chuyển qua lại giữa các tuần.
+Nhóm sử dụng ba màu sắc để phân biệt trạng thái của từng
+khung giờ: màu tím biểu thị lịch rảnh đã lưu, màu xanh lá
+biểu thị lớp đã được xác nhận và màu vàng biểu thị lớp
+đang được giữ chỗ hoặc chờ gia sư nhận lớp.
+
+Khi gia sư thay đổi lịch rảnh, hệ thống kiểm tra các lớp
+đã xác nhận và những yêu cầu đặt lớp còn hiệu lực.
+Nếu lịch mới không còn đáp ứng thời gian của các lớp này,
+hệ thống sẽ thông báo lỗi để gia sư điều chỉnh lại.
+
+\textbf{API:}
+\texttt{GET /api/bookings/me} lấy thông tin người dùng
+kèm lịch rảnh đã lưu,
+\texttt{GET /api/bookings/} lấy danh sách các lượt đặt lớp
+và \texttt{PUT /api/bookings/schedule} cập nhật lịch rảnh
+hằng tuần. Backend cũng cung cấp
+\texttt{GET /api/bookings/schedule} để truy vấn riêng
+lịch rảnh của người dùng.
+
+% ---------------------------------------------------------------------
+\subsection{Đặt lịch định kỳ và thanh toán phí nhận lớp}
+\owner{Công}
+\sloppy
+Toàn bộ luồng nằm ở trang \texttt{/bookings} (\texttt{BookingPayment.jsx}). Giao diện tự
+đổi theo vai trò của tài khoản đang đăng nhập: học viên, gia sư hoặc Admin.
+
+\hinh[0.8]{chuong3/cong_booking.png}{Màn hình học viên gửi yêu cầu lớp định kỳ}{fig:ui_booking}
+\textbf{Chức năng:} học viên chọn gia sư đã Match. Màn hình hiển thị lịch rảnh hằng tuần của
+gia sư để học viên chọn các thứ học, giờ bắt đầu và kết thúc, ngày bắt đầu và ngày kết thúc
+(có thể bỏ trống). Học viên bấm \emph{Gửi yêu cầu đặt chỗ}. Sau khi gửi, thẻ yêu cầu hiển thị
+lịch lặp, phí nhận lớp (100.000\,đ, do gia sư đóng), trạng thái \emph{Chờ gia sư} và đồng hồ
+đếm ngược đến hạn giữ lịch. Nếu lịch đã bị giữ, màn hình báo lỗi trùng lịch.\\
+\textbf{API:} \texttt{GET /api/bookings/matches}, \texttt{GET /api/bookings/config},
+\texttt{POST /api/bookings/requests}; sự kiện Socket.IO \texttt{booking\_updated}.
+
+\hinh[0.8]{chuong3/cong_payment.png}{Màn hình gia sư xử lý yêu cầu và trả phí nhận lớp}{fig:ui_payment}
+\textbf{Chức năng:} gia sư thấy các yêu cầu đến, gồm học viên, lịch học, hạn phản hồi và khoản
+\emph{Phí nhận lớp một lần · Gia sư đóng}. Gia sư chọn \emph{Từ chối} (nhập lý do) hoặc
+\emph{Thanh toán để nhận lớp}. Ở chế độ mô phỏng, gia sư chọn kết quả thành công hoặc thất bại.
+Thất bại thì yêu cầu vẫn chờ để thử lại; thành công thì cả hai tài khoản cùng thấy
+\emph{Đã xác nhận}.\\
+\textbf{API:} \texttt{GET /api/bookings}, \texttt{POST /api/bookings/:id/pay-acceptance},
+\texttt{POST /api/bookings/:id/reject}.
+
+\hinh[0.8]{chuong3/cong_admin_finance.png}{Màn hình Admin quản lý phí nhận lớp}{fig:ui_finance}
+\textbf{Chức năng:} Admin xem danh sách giao dịch (người trả, số tiền, trạng thái, các lần
+thử), tổng phí nhận lớp đã thu, và đổi mức phí cho các yêu cầu tạo sau (\emph{Lưu mức phí}).\\
+\textbf{API:} \texttt{GET /api/bookings/finance/admin}, \texttt{PATCH /api/bookings/finance/config}.
+\fussy
+
+% ---------------------------------------------------------------------
+\subsection{Chat thời gian thực và đánh giá}
+\owner{Linh}
+\sloppy
+Giao diện nhắn tin và báo cáo nằm tại trang \texttt{/messages} (\texttt{Messages.jsx} và
+\texttt{ReportModal.jsx}); chức năng đánh giá gia sư tích hợp đồng bộ tại header khung chat
+và trên thẻ buổi học đã hoàn tất (\texttt{completed}) ở trang \texttt{/bookings} thông qua
+\texttt{ReviewModal.jsx} và \texttt{TutorReviewsPanel.jsx}.
+
+\hinh[0.8]{chuong3/linh_chat.png}{Khung chat thời gian thực (WebSocket)}{fig:ui_chat}
+\textbf{Chức năng:} hiển thị danh sách cuộc trò chuyện bên trái (ảnh đại diện, chấm trạng thái
+trực tuyến, tin nhắn cuối, thời gian và số tin chưa đọc) và khung chat chi tiết bên phải.
+Hỗ trợ gửi/nhận tin nhắn tức thời, hiển thị hiệu ứng đang gõ, dấu hiệu \emph{Đã xem},
+gửi lại khi mất mạng và mở hộp thoại \emph{Báo cáo} người đối thoại trực tiếp từ thanh
+tiêu đề.\\
+\textbf{Sự kiện socket / API:} \texttt{GET /api/conversations},
+\texttt{GET/POST /api/conversations/:id/messages}, \texttt{POST /api/reports}; sự kiện
+Socket.IO \texttt{send\_message}, \texttt{receive\_message}, \texttt{mark\_read},
+\texttt{messages\_read}, \texttt{typing}, \texttt{presence}.
+
+\hinh[0.8]{chuong3/linh_review.png}{Màn hình đánh giá 5 sao}{fig:ui_review}
+\textbf{Chức năng:} cho phép học viên chọn mức hài lòng từ 1 đến 5 sao, nhập nhận xét (tối đa
+1000 ký tự) cho buổi học đã ở trạng thái \emph{Hoàn tất} (\texttt{completed}) và xem lại
+danh sách đánh giá kèm điểm trung bình của gia sư.\\
+\textbf{API:} \texttt{GET /api/reviews/eligible}, \texttt{POST /api/reviews},
+\texttt{GET /api/reviews/tutor/:tutorId}.
+\fussy
+
+% ---------------------------------------------------------------------
+
+\subsection{Dashboard quản trị}
+\owner{Linh / Nguyên}
+\sloppy
+
+Dashboard quản trị gồm hai nhóm chức năng chính: duyệt hồ sơ gia sư tại
+trang \texttt{/admin/tutors} và quản lý khiếu nại, tài khoản tại
+trang \texttt{/admin/reports}.
+
+\textbf{Chức năng duyệt hồ sơ gia sư:} tại trang \texttt{/admin/tutors},
+Admin theo dõi hàng chờ duyệt, xem thông tin hồ sơ và ghi nhận quyết định
+chấp thuận hoặc từ chối đối với từng hồ sơ đăng ký làm gia sư.
+Dữ liệu hồ sơ được quản lý thông qua collection
+\texttt{tutorApplications} của Firestore.
+
+\textbf{Chức năng quản lý khiếu nại và tài khoản:} tại trang
+\texttt{/admin/reports} (\texttt{AdminReports.jsx}), Admin có thể lọc
+các đơn khiếu nại theo trạng thái (\emph{Chờ xử lý}, \emph{Đã xử lý},
+\emph{Đã bác bỏ}), xem lý do và bằng chứng đính kèm, nhập ghi chú xử lý
+và lựa chọn một trong các thao tác: \emph{Bác bỏ},
+\emph{Đánh dấu đã xử lý} hoặc \emph{Xử lý \& Cấm tài khoản}.
+Ngoài ra, tab \emph{Tài khoản} cho phép Admin tìm kiếm người dùng
+theo tên hoặc email, theo dõi số lượt bị báo cáo và thực hiện khóa
+hoặc mở khóa tài khoản trực tiếp.
+
+\hinh[0.9]{chuong3/admin_dashboard.png}
+{Màn hình quản lý khiếu nại và tài khoản của Admin}{fig:ui_admin}
+
+\noindent\textbf{API và dịch vụ.}
+Màn hình duyệt hồ sơ gia sư sử dụng collection
+\texttt{tutorApplications} của Firestore.
+Màn hình khiếu nại và quản lý tài khoản sử dụng các API:
+\texttt{GET /api/reports},
+\texttt{PATCH /api/reports/:id},
+\texttt{GET /api/admin/users} và
+\path{PATCH /api/admin/users/:id/ban}.
+Các API quản trị đều kiểm tra vai trò \texttt{admin} ở backend
+để đảm bảo chỉ người dùng có quyền quản trị mới được thực hiện
+các thao tác tương ứng.
+
+\fussy
+
+
+% =====================================================================
+\section{Kiểm thử các kịch bản nghiệp vụ}
+\label{sec:kiemthu}
+Quá trình kiểm thử kết hợp hai lớp: kiểm thử tự động và kiểm thử thủ công trên trình duyệt.
+Ở backend, nhóm sử dụng bộ chạy \texttt{node:test} kiểm thử trực tiếp trên PostgreSQL thật và
+Socket.IO (\texttt{server/test/*.test.js}, gồm \texttt{matching.test.js},
+\texttt{booking.test.js}, \texttt{recurring.test.js}, \texttt{provision.test.js} và
+\texttt{reviews-reports.test.js}). Ở frontend, các luồng bảo vệ định tuyến, chuyển tài khoản
+và quyền Firestore được kiểm thử bằng React Test Renderer cùng Vite SSR và Firebase Emulator
+(\texttt{test/*.test.js}), kết hợp chạy thử nghiệm đầu--cuối bằng giao diện web với các vai
+trò học viên, gia sư và Admin. Bảng~\ref{tab:testcases} tổng hợp các kịch bản kiểm thử tiêu
+biểu.
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|c|p{3.6cm}|p{4.2cm}|p{3.4cm}|c|}
+\caption{Các kịch bản kiểm thử tiêu biểu}\label{tab:testcases}\\
+\hline
+\rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Các bước / Dữ liệu} & \textbf{Kết quả mong đợi} & \textbf{KQ} \\ \hline
+\endfirsthead
+\hline
+\rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Các bước / Dữ liệu} & \textbf{Kết quả mong đợi} & \textbf{KQ} \\ \hline
+\endhead
+TC01 & Đăng ký và hoàn tất hồ sơ
+     & Dùng email thử nghiệm, đăng ký tại \texttt{/login}, mở liên kết xác thực rồi điền và lưu hồ sơ học viên.
+     & Email được xác thực và trường \texttt{onboardingComplete} của hồ sơ có giá trị \texttt{true}. & Đạt \\ \hline
+TC02 & Admin từ chối hồ sơ gia sư
+     & Tạo một đơn \texttt{pending}. Admin khác chủ hồ sơ mở đơn, nhập lý do và xác nhận từ chối.
+     & Đơn ở trạng thái \texttt{rejected}, có lý do, UID Admin và thời điểm duyệt. Gia sư đọc được lý do. & Đạt \\ \hline
+TC03 & Hai bên cùng Like tạo Match
+     & Học viên lưu nguyện vọng (\texttt{PUT /preferences}), gửi \texttt{POST /interactions} \{action: \texttt{like}, \texttt{introMessage}\}; gia sư gửi lại \texttt{like} cho học viên đó (\texttt{server/test/matching.test.js})
+     & Lần đầu trả 200 \texttt{matched = false}; lần sau trả 201 \texttt{matched = true}, tạo bản ghi \texttt{matches} kèm \texttt{matchScore}, tự mở \texttt{conversations} có tin nhắn mở đầu và phát \texttt{match\_created} & Đạt \\ \hline
+TC04 & Đặt trùng khung giờ đã có người giữ chỗ
+     & Hai học viên cùng Match một gia sư gửi đồng thời \texttt{POST /requests} cho Thứ Ba, Thứ Năm 19:00--20:00
+     & Một yêu cầu 201 \texttt{pending\_tutor}, yêu cầu còn lại 409 ``trùng lịch'' & Đạt \\ \hline
+TC05 & Giữ chỗ hết hạn chưa thanh toán
+     & Tạo yêu cầu, cho \texttt{expiresAt} trôi qua; gia sư gọi \texttt{pay-acceptance} sau hạn
+     & Booking \texttt{expired}, phí \texttt{cancelled}, lịch được giải phóng; thanh toán muộn bị 409 & Đạt \\ \hline
+TC06 & Gia sư trả phí nhận lớp thành công
+     & Gia sư gọi \texttt{pay-acceptance} \{outcome: success, attemptId mới\}; gửi lặp cùng attemptId
+     & Booking \texttt{confirmed}, giao dịch \texttt{succeeded}; đúng một sự kiện \texttt{paid}; hai bên nhận \texttt{booking\_updated} & Đạt \\ \hline
+TC07 & Thanh toán thất bại rồi thử lại
+     & \texttt{pay-acceptance} \{outcome: failure\}, sau đó thử lại với attemptId mới và success
+     & Lần đầu: giữ \texttt{pending\_tutor}, giao dịch \texttt{failed}; lần sau: \texttt{confirmed} & Đạt \\ \hline
+TC08 & Chat khi chưa Match
+     & Học viên gửi \texttt{POST /api/conversations/:id/messages} hoặc phát \texttt{send\_message} vào phòng chat không chứa mình
+     & REST trả HTTP 403; Socket trả ACK \texttt{\{ok: false\}} ``Bạn không thuộc cuộc trò chuyện này'' & Đạt \\ \hline
+TC09 & Đánh giá khi buổi học chưa hoàn thành
+     & Gửi \texttt{POST /api/reviews} cho booking ở trạng thái \texttt{confirmed}, sau đó gửi cho booking \texttt{completed} và thử gửi lặp lần thứ hai (\texttt{reviews-reports.test.js})
+     & Booking chưa \texttt{completed} bị từ chối với HTTP 409; booking \texttt{completed} tạo đánh giá thành công (201), điểm trung bình cập nhật; gửi lặp trả 409 & Đạt \\ \hline
+TC10 & Admin khóa tài khoản bị báo cáo
+     & Học viên gửi \texttt{POST /api/reports}; Admin gọi \texttt{PATCH /api/reports/:id} với \texttt{banUser: true}; tài khoản bị khóa gọi lại API và thử mở khóa lại
+     & Đơn chuyển \texttt{resolved}, \texttt{isBanned = true}; socket nhận \texttt{account\_banned} và bị ngắt kết nối; request tiếp theo nhận HTTP 403; mở khóa cho phép truy cập lại & Đạt \\ \hline
+\end{longtable}
+}

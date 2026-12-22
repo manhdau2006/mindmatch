@@ -1,0 +1,63 @@
+% Hình 2.2 – ERD tổng thể rút gọn (Công). Chỉ ghi khóa và quan hệ chính.
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{Latin Modern Mono}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.multipart}
+\begin{document}
+\begin{tikzpicture}[
+  ent/.style={rectangle split,rectangle split parts=2,draw=#1!60!black,
+    rectangle split part fill={#1!18,white},font=\scriptsize,align=left,
+    text width=33mm,inner sep=2pt},
+  rel/.style={draw=black!65,thick},
+  card/.style={font=\tiny,fill=white,inner sep=1pt}
+]
+% Hàng 1: phân hệ Ghép đôi + Xác thực
+\node[ent=green] (tp) {\textbf{tutor\_profiles}\nodepart{two}\ttfamily PK id\\FK userId (unique)\\subjects, hourlyRate\\isVerified, rating};
+\node[ent=blue,right=10mm of tp] (users) {\textbf{users}\nodepart{two}\ttfamily PK id\\email (unique)\\role, isBanned\\firebaseUid (unique)};
+\node[ent=green,right=10mm of users] (mp) {\textbf{mentee\_preferences}\nodepart{two}\ttfamily PK id\\FK userId (unique)\\subjects, maxBudget\\weights};
+\node[ent=green,right=10mm of mp] (mi) {\textbf{match\_interactions}\nodepart{two}\ttfamily PK id\\FK fromUserId, toUserId\\action (like/pass/superlike)};
+
+% Hàng 2
+\node[ent=violet,below=14mm of tp] (ws) {\textbf{weekly\_schedules}\nodepart{two}\ttfamily PK,FK userId\\weekdays[], startTime\\endTime};
+\node[ent=green,below=14mm of users] (matches) {\textbf{matches}\nodepart{two}\ttfamily PK id\\FK studentId, tutorId\\active};
+\node[ent=green,below=14mm of mp] (goals) {\textbf{mentee\_goals}\nodepart{two}\ttfamily PK id\\FK matchId\\title, completed};
+\node[ent=red,below=14mm of mi] (conv) {\textbf{conversations}\nodepart{two}\ttfamily PK id\\FK studentId, tutorId\\status};
+
+% Hàng 3
+\node[ent=violet,below=14mm of ws] (slots) {\textbf{tutor\_slots}\nodepart{two}\ttfamily PK id\\FK tutorId\\startsAt, endsAt, price};
+\node[ent=orange,below=14mm of matches] (book) {\textbf{bookings}\nodepart{two}\ttfamily PK id (uuid)\\FK matchId, slotId?\\kind, status, expiresAt\\recurrenceWeekdays[]};
+\node[ent=red,below=14mm of goals] (rev) {\textbf{reviews}\nodepart{two}\ttfamily PK id\\FK bookingId (unique)\\FK studentId, tutorId\\rating 1--5};
+\node[ent=red,below=14mm of conv] (msg) {\textbf{messages}\nodepart{two}\ttfamily PK id\\FK conversationId\\FK senderId};
+
+% Hàng 4
+\node[ent=orange,below=14mm of book] (tx) {\textbf{transactions}\nodepart{two}\ttfamily PK id (uuid)\\FK bookingId (unique)\\FK payerId\\purpose, amount, status};
+\node[ent=orange,left=10mm of tx] (pe) {\textbf{payment\_events}\nodepart{two}\ttfamily PK id (khóa thử)\\FK transactionId\\outcome};
+\node[ent=orange,right=10mm of tx] (wd) {\textbf{withdrawals}\nodepart{two}\ttfamily PK id\\FK tutorId\\amount, status};
+\node[ent=orange,below=6mm of pe] (cfg) {\textbf{payment\_config}\nodepart{two}\ttfamily PK id = 1\\acceptanceFeeVnd\\commissionBps};
+\node[ent=red,right=10mm of wd] (rep) {\textbf{reports}\nodepart{two}\ttfamily PK id\\FK reporterId\\FK reportedUserId\\status};
+
+% Quan hệ (1 -- n)
+\draw[rel] (users) -- node[card,pos=0.2]{1} node[card,pos=0.8]{1} (tp);
+\draw[rel] (users) -- node[card,pos=0.2]{1} node[card,pos=0.8]{1} (mp);
+\draw[rel] (users.north) to[bend left=18] node[card,pos=0.1]{1} node[card,pos=0.9]{n} (mi.north);
+\draw[rel] (users) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (matches);
+\draw[rel] (users.south west) -- node[card,pos=0.2]{1} node[card,pos=0.8]{1} (ws.north east);
+
+\draw[rel] (matches) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (goals);
+\draw[rel] (matches) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (book);
+\draw[rel] (ws) -- node[card,pos=0.5,align=center]{lịch rảnh} (slots);
+\draw[rel] (slots) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (book);
+\draw[rel] (book) -- node[card,pos=0.2]{1} node[card,pos=0.8]{0..1} (tx);
+\draw[rel] (book) -- node[card,pos=0.2]{1} node[card,pos=0.8]{0..1} (rev);
+\draw[rel] (tx) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (pe);
+\draw[rel] (conv) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (msg);
+
+
+\node[font=\scriptsize\itshape,anchor=north west,text width=95mm] at (cfg.north east) [xshift=10mm]
+  {Ghi chú: các khóa ngoại trỏ về \texttt{users} của conversations, messages, reviews,\\
+   reports, withdrawals và transactions (payerId) được lược bớt đường nối cho dễ đọc.\\
+   Màu: xanh dương = Xác thực, xanh lá = Ghép đôi, tím = Lịch trình,\\ cam = Đặt lịch \& Thanh toán, đỏ = Tương tác.};
+\end{tikzpicture}
+\end{document}
