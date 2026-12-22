@@ -43,6 +43,18 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    match /accountSettings/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['language', 'appearance', 'messages', 'matches', 'bookings', 'showOnline'])
+        && request.resource.data.get('language', 'vi') in ['vi', 'en']
+        && request.resource.data.get('appearance', 'system') in ['system', 'light', 'dark']
+        && request.resource.data.get('messages', true) is bool
+        && request.resource.data.get('matches', true) is bool
+        && request.resource.data.get('bookings', true) is bool
+        && request.resource.data.get('showOnline', true) is bool;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create: if isOwner(uid)

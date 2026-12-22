@@ -773,7 +773,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
   const demoSearch =
     demoUI && demoId ? `?as=${encodeURIComponent(demoId)}` : "";
 
-  if (!loading && !me && error && (error.toLowerCase().includes("khoá") || error.toLowerCase().includes("khóa"))) {
+  if (!loading && !me && error && (error.toLowerCase().includes("khoá") || error.toLowerCase().includes("khóa") || error.toLowerCase().includes("banned"))) {
     return <AccountBannedCard message={error} />;
   }
 

@@ -39,11 +39,12 @@ const owns = (req, booking) => {
 };
 
 export function bookingRoutes(io) {
-  function notify(booking) {
+  function notify(booking, actorId) {
     io?.to([
       userRoom(booking.match.studentId),
       userRoom(booking.match.tutorId),
     ]).emit("booking_updated", {
+      actorId,
       bookingId: booking.id,
       status: booking.status,
     });
@@ -183,18 +184,18 @@ export function bookingRoutes(io) {
     role(req, "student");
     res
       .status(201)
-      .json(notify(await createRecurringRequest(req.userId, req.body)));
+      .json(notify(await createRecurringRequest(req.userId, req.body), req.userId));
   });
   router.post("/:id/reject", async (req, res) => {
     role(req, "tutor");
     res.json(
-      notify(await rejectRecurringRequest(req.userId, req.params.id, req.body)),
+      notify(await rejectRecurringRequest(req.userId, req.params.id, req.body), req.userId),
     );
   });
   router.post("/:id/pay-acceptance", async (req, res) => {
     role(req, "tutor");
     res.json(
-      notify(await payAcceptanceFee(req.userId, req.params.id, req.body)),
+      notify(await payAcceptanceFee(req.userId, req.params.id, req.body), req.userId),
     );
   });
   router.post(["/hold", "/:id/checkout", "/:id/demo-payment"], (req, res) => {

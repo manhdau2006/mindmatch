@@ -25,6 +25,7 @@ import {
   Sparkle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { localizeMatchReason } from '../lib/serverCopy';
 import UserAvatar from '../components/UserAvatar';
 import {
   DAYS,
@@ -39,6 +40,7 @@ import {
   formatMatchScore,
   formatSlotLabel,
   formatVnd,
+  presetLabel,
   sendInteraction,
   undoInteraction,
   unmatch,
@@ -371,7 +373,7 @@ export default function Matcher() {
                     : 'bg-slate-50 text-slate-600 border-slate-200'
                 }`}
               >
-                {sub}
+                {presetLabel(sub)}
               </span>
             );
           })}
@@ -397,16 +399,16 @@ export default function Matcher() {
               </span>
               {mp.learningGoals?.map((g) => (
                 <span
-                  key={g}
+                  key={presetLabel(g)}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-medium"
                 >
-                  {g}
+                  {presetLabel(g)}
                 </span>
               ))}
             </>
           )}
           {(isStudent ? tp : mp)?.languages?.length > 0 && (
-            <span>Ngôn ngữ: {(isStudent ? tp : mp).languages.join(', ')}</span>
+            <span>Ngôn ngữ: {(isStudent ? tp : mp).languages.map(presetLabel).join(', ')}</span>
           )}
           {isStudent && tp?.levels?.length > 0 && <span>Trình độ hỗ trợ: {tp.levels.map(l => LEVEL_LABELS[l] || l).join(', ')}</span>}
           {!isStudent && mp?.minExperienceYears > 0 && <span>Kinh nghiệm tối thiểu: {mp.minExperienceYears} năm</span>}
@@ -431,7 +433,7 @@ export default function Matcher() {
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50/80 border border-emerald-100 px-2.5 py-0.5 rounded-full"
               >
                 <Sparkle className="w-3 h-3" />
-                {reason}
+                {localizeMatchReason(reason, 'vi-VN')}
               </span>
             ))}
           </div>
@@ -671,7 +673,7 @@ export default function Matcher() {
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300'
                         }`}
                       >
-                        {sub}
+                        {presetLabel(sub)}
                       </button>
                     );
                   })}
@@ -1016,7 +1018,7 @@ export default function Matcher() {
                                 key={s}
                                 className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700"
                               >
-                                {s}
+                                {presetLabel(s)}
                               </span>
                             ))}
                         </div>
@@ -1119,8 +1121,8 @@ export default function Matcher() {
                           <p className="text-xs text-slate-500 line-clamp-1">
                             {m.partner.tutorProfile?.headline ||
                               (m.partner.menteePreference?.subjects?.length
-                                ? `Quan tâm: ${m.partner.menteePreference.subjects.join(', ')}`
-                                : m.partner.tutorProfile?.subjects?.join(', '))}
+                                ? `Quan tâm: ${m.partner.menteePreference.subjects.map(presetLabel).join(', ')}`
+                                : m.partner.tutorProfile?.subjects?.map(presetLabel).join(', '))}
                           </p>
                           <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
                             <span>Match ngày {formatDateVi(m.matchedAt)}</span>

@@ -27,6 +27,7 @@ import {
   fetchMe,
   fetchPreferences,
   formatVnd,
+  presetLabel,
   savePreferences,
 } from '../lib/matchingApi';
 
@@ -304,7 +305,7 @@ export default function MenteePreferences({ embedded = false }) {
                       }`}
                     >
                       {selected && <Check className="w-3.5 h-3.5" />}
-                      <span>{subject}</span>
+                      <span>{presetLabel(subject)}</span>
                     </button>
                   );
                 })}
@@ -384,7 +385,7 @@ export default function MenteePreferences({ embedded = false }) {
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
                         }`}
                       >
-                        {goal}
+                        {presetLabel(goal)}
                       </button>
                     );
                   })}
@@ -526,7 +527,7 @@ export default function MenteePreferences({ embedded = false }) {
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'
                         }`}
                       >
-                        {lang}
+                        {presetLabel(lang)}
                       </button>
                     );
                   })}

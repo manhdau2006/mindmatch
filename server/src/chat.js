@@ -1,3 +1,4 @@
+import { getFirestore } from 'firebase-admin/firestore';
 import {
   getConversation,
   isParticipant,
@@ -41,11 +42,24 @@ export function registerChatHandlers(io) {
   io.on('connection', (socket) => {
     const userId = socket.data.userId;
 
-    if (markOnline(userId)) {
-      for (const room of conversationRoomsOf(socket)) {
-        socket.to(room).emit('presence', { userId, isOnline: true });
+    let visible = false;
+    const setVisible = next => {
+      if (visible === next) return;
+      visible = next;
+      const changed = next ? markOnline(userId) : markOffline(userId);
+      if (changed) {
+        for (const room of conversationRoomsOf(socket)) {
+          socket.to(room).emit('presence', { userId, isOnline: next, lastActiveAt: null });
+        }
       }
-    }
+    };
+    // Publish only after the authenticated account's privacy setting is known.
+    const uid = socket.data.user.firebaseUid;
+    const stopWatching = uid ? getFirestore().collection('accountSettings').doc(uid).onSnapshot(
+      snapshot => { if (socket.connected) setVisible(snapshot.data()?.showOnline !== false); },
+      () => setVisible(false),
+    ) : null;
+    if (!uid) setVisible(true);
 
     // payload: { conversationId, content, clientId } -> ack: { ok, message } | { ok: false, error }
     socket.on('send_message', safe(async ({ conversationId, content, clientId }, ack) => {
@@ -87,7 +101,9 @@ export function registerChatHandlers(io) {
     // socket.rooms bị xoá khi 'disconnect', nên lấy danh sách phòng ở 'disconnecting'
     socket.on('disconnecting', async () => {
       const rooms = conversationRoomsOf(socket);
-      if (!markOffline(userId)) return;
+      stopWatching?.();
+      if (!visible || !markOffline(userId)) return;
+      visible = false;
       try {
         const { lastActiveAt } = await touchUser(userId);
         for (const room of rooms) {

@@ -138,7 +138,7 @@ export default function useChat(auth, myId) {
       setConversations((prev) =>
         prev.map((c) =>
           c.partner.id === userId
-            ? { ...c, partner: { ...c.partner, isOnline, lastActiveAt: lastActiveAt || c.partner.lastActiveAt } }
+            ? { ...c, partner: { ...c.partner, isOnline, lastActiveAt: lastActiveAt === undefined ? c.partner.lastActiveAt : lastActiveAt } }
             : c
         )
       );

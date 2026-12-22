@@ -1,3 +1,5 @@
+import { localizeServerError } from './serverCopy';
+
 // Mặc định: cùng hostname với trang web, cổng 5000 (mở bằng IP LAN trên điện thoại vẫn đúng)
 export const API_URL =
   import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`;
@@ -19,7 +21,7 @@ export async function apiFetch(path, { auth, ...options } = {}) {
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
+  if (!res.ok) throw new Error(localizeServerError(data?.error, res.status, 'vi-VN'));
   return data;
 }
 

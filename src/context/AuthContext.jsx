@@ -118,12 +118,12 @@ export const AuthProvider = ({ children }) => {
       return;
     }
     const controller = new AbortController();
-    const finish = error => {
-      if (!controller.signal.aborted) setSync({ user, profile, error });
+    const finish = (error, id) => {
+      if (!controller.signal.aborted) setSync({ user, profile, error, id });
     };
     apiFetch('/api/auth/provision', {
       method: 'POST', auth: { getToken: () => user.getIdToken() }, signal: controller.signal,
-    }).then(() => finish(null), finish);
+    }).then(result => finish(null, result.id), finish);
     return () => controller.abort();
   }, [ready, profile, user, attempt]);
 
@@ -131,6 +131,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{
       ...session,
+      backendId: synced && !sync.error ? sync.id : null,
       provisioning: Boolean(ready && !synced),
       provisionError: synced ? sync.error : null,
       retryProvision: () => {

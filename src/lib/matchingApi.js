@@ -40,6 +40,25 @@ export const GOAL_OPTIONS = [
 
 export const LANGUAGE_OPTIONS = ['Tiếng Việt', 'Tiếng Anh', 'Tiếng Nhật', 'Tiếng Hàn'];
 
+const presetLabels = {
+  'Tiếng Anh giao tiếp': 'Tiếng Anh giao tiếp',
+  'Toán cao cấp': 'Toán cao cấp',
+  'Thuật toán': 'Thuật toán',
+  'Làm đồ án tốt nghiệp': 'Làm đồ án tốt nghiệp',
+  'Chuẩn bị phỏng vấn': 'Chuẩn bị phỏng vấn',
+  'Chuyển ngành': 'Chuyển ngành',
+  'Xây dựng Portfolio': 'Xây dựng Portfolio',
+  'Nâng band IELTS': 'Nâng band IELTS',
+  'Củng cố nền tảng': 'Củng cố nền tảng',
+  'Nghiên cứu AI': 'Nghiên cứu AI',
+  'Thi học bổng': 'Thi học bổng',
+  'Tiếng Việt': 'Tiếng Việt',
+  'Tiếng Anh': 'Tiếng Anh',
+  'Tiếng Nhật': 'Tiếng Nhật',
+  'Tiếng Hàn': 'Tiếng Hàn',
+};
+export const presetLabel = value => Object.hasOwn(presetLabels, value) ? presetLabels[value] : value;
+
 export const LEVEL_OPTIONS = [
   { value: 'beginner', label: 'Mới bắt đầu', desc: 'Cần lộ trình bài bản từ gốc' },
   { value: 'intermediate', label: 'Trung cấp', desc: 'Đã có nền tảng, muốn làm dự án thực tế' },

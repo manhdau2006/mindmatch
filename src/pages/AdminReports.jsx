@@ -235,7 +235,7 @@ export default function AdminReports() {
     );
   }
 
-  if (error && (error.toLowerCase().includes('khoá') || error.toLowerCase().includes('khóa'))) {
+  if (error && (error.toLowerCase().includes('khoá') || error.toLowerCase().includes('khóa') || error.toLowerCase().includes('banned'))) {
     return <AccountBannedCard message={error} />;
   }
 
