@@ -1,37 +1,38 @@
-% =====================================================================
-%  MÔ TẢ BẢNG CSDL – Phụ trách: Nguyên
-%  Mỗi dòng: tên\_trường & kiểu & PK/FK & ràng buộc & mô tả \\ \hline
-%  (dấu _ trong tên trường phải viết là \_ , VD: user\_id)
-% =====================================================================
+% Mô tả dữ liệu tài khoản và hồ sơ gia sư (Nguyên).
+\subsubsection{Bảng \texttt{users} trong PostgreSQL}
+Bảng \texttt{users}, ánh xạ từ model \texttt{User} trong \path{server/prisma/schema.prisma},
+lưu định danh và quyền nghiệp vụ dùng chung cho các phân hệ của MindMatch. Backend nối
+tài khoản Firebase với bản ghi này bằng \texttt{firebaseUid} và dùng khóa số \texttt{id}
+trong các quan hệ với ghép đôi, lịch học và chat. Thông tin đăng nhập do Firebase Authentication quản lý.
 
-\subsubsection{Bảng \texttt{Users}}
-\todo[Nguyên]{1--2 câu mô tả vai trò bảng Users}
-
-\begin{bangcsdl}{Users}{\todo[Nguyên]{mô tả ngắn}}{tab:db_users}
-id & \todo[Nguyên]{} & PK & NOT NULL & \todo[Nguyên]{} \\ \hline
-\todo[Nguyên]{} & \todo[Nguyên]{} & & & \todo[Nguyên]{} \\ \hline
+\begin{bangcsdl}{users}{Tài khoản và quyền nghiệp vụ}{tab:db_users}
+id & \texttt{Int} & PK & Tự tăng, bắt buộc & Định danh nội bộ của người dùng. \\ \hline
+name & \texttt{String} & -- & Bắt buộc & Tên hiển thị, đồng bộ từ họ tên trong hồ sơ. \\ \hline
+email & \texttt{String} & -- & Bắt buộc, duy nhất & Email tài khoản, chuẩn hóa từ ID token khi đồng bộ. \\ \hline
+role & \texttt{Role} & -- & Mặc định \texttt{student} & Quyền nghiệp vụ với ba giá trị \texttt{student}, \texttt{tutor}, \texttt{admin}. \\ \hline
+avatar & \texttt{String?} & -- & Cho phép \texttt{NULL} & Đường dẫn hoặc định danh ảnh đại diện nếu có. \\ \hline
+isBanned & \texttt{Boolean} & -- & Mặc định \texttt{false} & Trạng thái khóa tài khoản dùng khi kiểm tra quyền truy cập. \\ \hline
+lastActiveAt & \texttt{DateTime?} & -- & Cho phép \texttt{NULL} & Thời điểm hoạt động gần nhất, dùng để hiển thị hiện diện. \\ \hline
+createdAt & \texttt{DateTime} & -- & Mặc định \texttt{now()} & Thời điểm tạo bản ghi PostgreSQL. \\ \hline
+firebaseUid & \texttt{String?} & -- & Duy nhất, cho phép \texttt{NULL} & UID Firebase dùng để tìm và đồng bộ tài khoản. \\ \hline
 \end{bangcsdl}
 
-\subsubsection{Bảng \texttt{Roles}}
-\todo[Nguyên]{1--2 câu mô tả vai trò bảng Roles}
+\subsubsection{Dữ liệu hồ sơ trên Firestore}
+Mã vai trò nghiệp vụ được biểu diễn bằng enum \texttt{Role} trong Prisma.
+Phần onboarding và duyệt hồ sơ gia sư sử dụng hai collection Firestore,
+mỗi tài liệu có khóa là UID Firebase. Bảng \texttt{tutor\_profiles} ở phân hệ
+ghép đôi phục vụ dữ liệu tìm kiếm gia sư, với phạm vi riêng được mô tả trong phần thiết kế của phân hệ đó.
 
-\begin{bangcsdl}{Roles}{\todo[Nguyên]{mô tả ngắn}}{tab:db_roles}
-id & \todo[Nguyên]{} & PK & NOT NULL & \todo[Nguyên]{} \\ \hline
-\todo[Nguyên]{} & \todo[Nguyên]{} & & & \todo[Nguyên]{} \\ \hline
-\end{bangcsdl}
-
-\subsubsection{Bảng \texttt{Profiles}}
-\todo[Nguyên]{1--2 câu mô tả vai trò bảng Profiles}
-
-\begin{bangcsdl}{Profiles}{\todo[Nguyên]{mô tả ngắn}}{tab:db_profiles}
-id & \todo[Nguyên]{} & PK & NOT NULL & \todo[Nguyên]{} \\ \hline
-\todo[Nguyên]{} & \todo[Nguyên]{} & & & \todo[Nguyên]{} \\ \hline
-\end{bangcsdl}
-
-\subsubsection{Bảng \texttt{Certificates}}
-\todo[Nguyên]{1--2 câu mô tả vai trò bảng Certificates}
-
-\begin{bangcsdl}{Certificates}{\todo[Nguyên]{mô tả ngắn}}{tab:db_certificates}
-id & \todo[Nguyên]{} & PK & NOT NULL & \todo[Nguyên]{} \\ \hline
-\todo[Nguyên]{} & \todo[Nguyên]{} & & & \todo[Nguyên]{} \\ \hline
-\end{bangcsdl}
+\begin{table}[H]
+\centering
+\caption{Các tài liệu Firestore của phân hệ tài khoản}
+\label{tab:db_account_firestore}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{4cm}|X|}
+\hline
+\rowcolor{gray!20}\textbf{Tài liệu} & \textbf{Dữ liệu và mục đích} \\ \hline
+\path{users/{uid}} & Lưu UID, email, họ tên, vai trò hồ sơ (\texttt{mentee} hoặc \texttt{mentor}), kỹ năng, giới thiệu, kinh nghiệm, cờ \texttt{onboardingComplete} và thời điểm tạo/cập nhật. \\ \hline
+\path{tutorApplications/{uid}} & Lưu bản chụp thông tin lúc gửi, trạng thái \texttt{pending}/\texttt{approved}/\texttt{rejected}, thời điểm nộp, thời điểm duyệt, UID người duyệt và lý do từ chối. \\ \hline
+\end{tabularx}
+\end{table}

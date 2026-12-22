@@ -1,45 +1,73 @@
-% =====================================================================
-%  2.2.1 PHÂN HỆ XÁC THỰC, QUẢN LÝ HỒ SƠ & KIỂM DUYỆT KYC
-%  Phụ trách: Nguyên
-%  Ảnh: images/chuong2/nguyen_*.png
-% =====================================================================
+% Phân hệ xác thực, hồ sơ và duyệt gia sư (Nguyên).
 \subsection{Phân hệ Xác thực, Quản lý hồ sơ và Kiểm duyệt KYC}
 \label{subsec:xacthuc}
 \owner{Nguyên}
 
 \subsubsection{Biểu đồ Use Case tổng quan}
-\todo[Nguyên]{Giới thiệu các tác nhân và nhóm chức năng chính của toàn hệ thống}
+Khách tạo tài khoản, đăng nhập và xác thực email. Học viên duy trì hồ sơ, tìm gia sư,
+ghép đôi, đặt lịch, nhắn tin và đánh giá. Gia sư gửi hồ sơ để được duyệt, thiết lập lịch rảnh
+và xử lý yêu cầu nhận lớp. Quản trị viên duyệt hồ sơ gia sư, xử lý khiếu nại, quản lý tài khoản
+và theo dõi phí nhận lớp. Hình \ref{fig:uc_tongquan} thể hiện các chức năng chính theo tác nhân.
 
 \hinh[0.95]{chuong2/nguyen_usecase_tongquan.png}{Biểu đồ Use Case tổng quan của hệ thống}{fig:uc_tongquan}
 
 \subsubsection{Biểu đồ Use Case phân rã}
-\todo[Nguyên]{Phân rã use case Xác thực / Quản lý hồ sơ / Kiểm duyệt KYC}
+Phân hệ gồm ba nhóm nghiệp vụ. Nhóm xác thực xử lý đăng ký, đăng nhập, xác thực email
+và đặt lại mật khẩu. Nhóm hồ sơ xử lý onboarding, cập nhật thông tin và đồng bộ tài khoản
+với backend. Nhóm duyệt hồ sơ xử lý nộp hồ sơ, quyết định của Admin, xem lý do và gửi lại.
+\emph{Kiểm duyệt KYC} trong phạm vi này là kiểm tra nội dung hồ sơ gia sư đã nộp.
 
-\hinh[0.9]{chuong2/nguyen_usecase_phanra.png}{Biểu đồ Use Case phân rã phân hệ Xác thực và KYC}{fig:uc_phanra_xacthuc}
+\hinh[0.95]{chuong2/nguyen_usecase_phanra.png}{Biểu đồ Use Case phân rã phân hệ Xác thực và duyệt hồ sơ}{fig:uc_phanra_xacthuc}
 
 \subsubsection{Đặc tả use case Đăng ký tài khoản}
-
 \begin{table}[H]
 \centering
 \caption{Đặc tả use case Đăng ký tài khoản}
 \label{tab:uc_dangky}
-\renewcommand{\arraystretch}{1.3}
-\begin{tabularx}{\linewidth}{|>{\bfseries}p{3.5cm}|X|}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{|>{\bfseries\raggedright\arraybackslash}p{3.4cm}|X|}
 \hline
-Mã use case        & \todo[Nguyên]{UC01} \\ \hline
-Tác nhân           & \todo[Nguyên]{} \\ \hline
-Mô tả              & \todo[Nguyên]{} \\ \hline
-Tiền điều kiện     & \todo[Nguyên]{} \\ \hline
-Luồng sự kiện chính & \todo[Nguyên]{1. ... \newline 2. ...} \\ \hline
-Luồng thay thế / ngoại lệ & \todo[Nguyên]{} \\ \hline
-Hậu điều kiện      & \todo[Nguyên]{} \\ \hline
+Mã use case & UC01 \\ \hline
+Tác nhân & Khách đăng ký. Firebase Authentication hỗ trợ tạo tài khoản và xác thực email. \\ \hline
+Mô tả & Tạo tài khoản email/mật khẩu và hoàn tất hồ sơ để sử dụng các chức năng theo quyền. \\ \hline
+Tiền điều kiện & Người dùng đang ở trang \texttt{/login} và có thể truy cập địa chỉ email đăng ký. Dự án đã cấu hình phương thức Email/Password. \\ \hline
+Luồng sự kiện chính &
+1. Khách chọn \emph{Tạo tài khoản}, nhập email và mật khẩu.\newline
+2. Ứng dụng gọi Firebase Authentication để tạo tài khoản và gửi liên kết xác thực.\newline
+3. Người dùng mở liên kết, quay lại \texttt{/verify-email} và kiểm tra trạng thái.\newline
+4. Tại \texttt{/onboarding}, người dùng chọn vai trò hồ sơ, điền thông tin và lưu vào Firestore.\newline
+5. Frontend gọi \texttt{POST /api/auth/provision} kèm Firebase ID token để đồng bộ bản ghi PostgreSQL. \\ \hline
+Luồng thay thế / ngoại lệ & Email sai định dạng, mật khẩu yếu hoặc email đã dùng sẽ có thông báo tương ứng.
+Người dùng có thể gửi lại liên kết từ trang xác thực. Lỗi đồng bộ backend được hiển thị để người dùng thử lại. \\ \hline
+Hậu điều kiện & Sau khi hoàn tất, tài khoản có email đã xác thực và hồ sơ onboarding. Khi đồng bộ thành công,
+backend có bản ghi theo UID Firebase. Gia sư chưa được duyệt có quyền nghiệp vụ \texttt{student}. \\ \hline
 \end{tabularx}
 \end{table}
 
 \subsubsection{Phân quyền 3 vai trò}
-\todo[Nguyên]{Học viên / Gia sư / Admin – mỗi vai trò được làm gì, cơ chế kiểm tra quyền (JWT, middleware...)}
+\begin{description}[style=nextline,leftmargin=1.2cm]
+  \item[Học viên (\texttt{student})] Có thể cập nhật hồ sơ, tìm gia sư, đặt lịch và sử dụng các chức năng dành cho học viên. Quyền này cũng áp dụng cho hồ sơ \texttt{mentor} đang chờ duyệt hoặc bị từ chối.
+  \item[Gia sư (\texttt{tutor})] Được cấp khi hồ sơ là \texttt{mentor} và đơn trên Firestore đã được Admin khác duyệt. Quyền này mở các chức năng nghiệp vụ như thiết lập lịch rảnh và xử lý yêu cầu nhận lớp.
+  \item[Quản trị viên (\texttt{admin})] Quyền quản trị backend dựa trên vai trò PostgreSQL của tài khoản đã liên kết. Quyền duyệt hồ sơ trên Firestore yêu cầu email đã xác thực và custom claim \texttt{admin: true}. Hai quyền được kiểm tra tại các điểm truy cập tương ứng.
+\end{description}
 
-\subsubsection{Luồng Admin kiểm duyệt chứng chỉ gia sư (KYC)}
-\todo[Nguyên]{Mô tả luồng gửi chứng chỉ -> Admin duyệt / từ chối -> cập nhật trạng thái}
+Frontend gửi \texttt{Authorization: Bearer <ID token>}. Backend xác minh Firebase ID token
+bằng \texttt{firebase-admin} qua \texttt{verifyIdToken(token, true)}, sau đó đọc hồ sơ Firestore và
+đồng bộ vai trò trong PostgreSQL. Firestore Security Rules kiểm tra quyền sở hữu và quyền Admin trực tiếp
+khi đọc hoặc ghi dữ liệu. \texttt{POST /api/auth/provision} chủ yếu thực hiện đồng bộ định danh,
+hồ sơ và quyền sau onboarding.
 
-\hinh[0.85]{chuong2/nguyen_kyc_flow.png}{Luồng kiểm duyệt chứng chỉ gia sư (KYC)}{fig:kyc}
+\subsubsection{Luồng Admin kiểm duyệt hồ sơ gia sư (KYC)}
+Gia sư tạo hồ sơ và chọn \emph{Lưu và gửi duyệt} tại \texttt{/profile}. Ứng dụng lưu bản chụp
+nội dung vào \path{tutorApplications/{uid}} với trạng thái \texttt{pending}.
+Admin xem bản nộp tại \texttt{/admin/tutors}. Firestore chỉ cho phép Admin có UID khác chủ hồ sơ
+ghi quyết định cho đơn đang chờ xử lý.
+
+Khi duyệt, hệ thống ghi \texttt{approved}, \texttt{reviewedAt} và \texttt{reviewerUid}.
+Backend xác định quyền \texttt{tutor} ở lần xác thực hoặc đồng bộ tiếp theo nếu hồ sơ là \texttt{mentor},
+đơn đã duyệt, thời điểm duyệt hợp lệ và UID người duyệt khác UID gia sư. Khi từ chối, Admin nhập lý do,
+đơn chuyển sang \texttt{rejected}. Gia sư xem lý do tại \texttt{/profile}, sửa hồ sơ và có thể gửi lại
+để đơn trở về \texttt{pending}.
+
+\hinh[0.87]{chuong2/nguyen_kyc_flow.png}{Luồng nộp, duyệt và gửi lại hồ sơ gia sư}{fig:kyc}
