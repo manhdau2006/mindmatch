@@ -1,7 +1,7 @@
 import { prisma } from "./db.js";
 import {
   bookingInclude,
-  demoEnabled,
+  localPaymentEnabled,
   check,
   expireHolds,
   integer,
@@ -194,7 +194,7 @@ export async function createRecurringRequest(studentId, body) {
             status: "pending",
             payerId: match.tutorId,
             currency: "vnd",
-            provider: demoEnabled() ? "local" : "unconfigured",
+            provider: localPaymentEnabled() ? "local" : "unconfigured",
             commissionBps: 10000,
             commission: amount,
             tutorIncome: 0,
@@ -263,7 +263,7 @@ export async function rejectRecurringRequest(tutorId, bookingId, body) {
 }
 
 export async function payAcceptanceFee(tutorId, bookingId, body) {
-  check(demoEnabled(), "Chỉ hỗ trợ thanh toán giả lập trong demo local", 403);
+  check(localPaymentEnabled(), "Chưa bật thanh toán mô phỏng phí nhận lớp", 403);
   check(
     ["success", "failure"].includes(body.outcome),
     "Chọn kết quả thanh toán giả lập",

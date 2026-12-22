@@ -27,10 +27,15 @@ export const bookingInclude = {
     },
   },
 };
-export const demoEnabled = () =>
+// Thanh toán mô phỏng (phí nhận lớp, chi trả, hoàn tiền) chỉ phụ thuộc PAYMENT_MODE và môi trường,
+// nên vẫn dùng được khi đăng nhập thật bằng Firebase (AUTH_MODE=token) trên máy local.
+export const localPaymentEnabled = () =>
   process.env.PAYMENT_MODE === "local" &&
-  process.env.AUTH_MODE === "dev" &&
   ["development", "test"].includes(process.env.NODE_ENV);
+
+// Lối tắt chỉ dành cho demo danh tính giả lập (?as=<id>), ví dụ hoàn tất buổi học sớm.
+export const demoEnabled = () =>
+  localPaymentEnabled() && process.env.AUTH_MODE === "dev";
 
 export async function expireHolds() {
   return prisma.$transaction(async (db) => {

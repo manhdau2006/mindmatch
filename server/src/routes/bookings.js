@@ -5,6 +5,7 @@ import {
   bookingInclude,
   check,
   demoEnabled,
+  localPaymentEnabled,
   expireHolds,
   integer,
   lockSlot,
@@ -180,7 +181,7 @@ export function bookingRoutes(io) {
     res.json({
       acceptanceFeeVnd: config.acceptanceFeeVnd,
       requestHoldHours: requestHoldHours(),
-      paymentMode: demoEnabled() ? "local" : "disabled",
+      paymentMode: localPaymentEnabled() ? "local" : "disabled",
       payerRole: "tutor",
     });
   });
@@ -380,7 +381,7 @@ export function bookingRoutes(io) {
     const action = actions[req.params.action];
     check(action, "Thao tác không hợp lệ", 400);
     if (req.params.action === "pay")
-      check(demoEnabled(), "Chi trả mô phỏng chỉ có trong demo local", 403);
+      check(localPaymentEnabled(), "Chưa bật chi trả mô phỏng", 403);
     const result = await prisma.withdrawal.updateMany({
       where: { id: req.params.id, status: { in: action.from } },
       data: { status: action.to, handledBy: req.userId },
@@ -390,7 +391,7 @@ export function bookingRoutes(io) {
   });
   router.post("/finance/refunds/:id/demo", async (req, res) => {
     role(req, "admin");
-    check(demoEnabled(), "Chỉ hỗ trợ hoàn tiền mô phỏng local", 403);
+    check(localPaymentEnabled(), "Chưa bật hoàn tiền mô phỏng", 403);
     const result = await prisma.transaction.updateMany({
       where: {
         id: req.params.id,
