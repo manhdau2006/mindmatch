@@ -50,10 +50,44 @@ bên, điểm tương thích và nút \emph{Nhắn tin ngay} chuyển sang \text
 \fussy
 
 % ---------------------------------------------------------------------
+% ---------------------------------------------------------------------
 \subsection{Chọn khung giờ rảnh}
 \owner{Mạnh}
-\hinh[0.8]{chuong3/manh_timeslot.png}{Màn hình chọn khung giờ rảnh}{fig:ui_timeslot}
-\textbf{Chức năng:} \todo[Mạnh]{} \quad \textbf{API:} \texttt{\todo{}}
+
+\hinh[0.8]{chuong3/manh_timeslot.png}
+{Màn hình chọn khung giờ rảnh}
+{fig:ui_timeslot}
+
+\textbf{Chức năng:} Tại trang \texttt{/availability},
+học viên và gia sư có thể thiết lập lịch rảnh hằng tuần
+bằng cách lựa chọn các ngày trong tuần, số buổi đề xuất,
+giờ bắt đầu và giờ kết thúc. Sau khi hoàn tất, người dùng
+nhấn \emph{Lưu lịch tuần} để cập nhật thông tin.
+
+Trong ví dụ ở Hình~\ref{fig:ui_timeslot}, gia sư có thể
+nhận dạy vào thứ Hai, thứ Tư và thứ Sáu, từ 18:00 đến
+20:00 với tần suất đề xuất là 3 buổi mỗi tuần.
+
+Phía dưới phần thiết lập là lịch tuần, cho phép người dùng
+theo dõi các buổi học và chuyển qua lại giữa các tuần.
+Nhóm sử dụng ba màu sắc để phân biệt trạng thái của từng
+khung giờ: màu tím biểu thị lịch rảnh đã lưu, màu xanh lá
+biểu thị lớp đã được xác nhận và màu vàng biểu thị lớp
+đang được giữ chỗ hoặc chờ gia sư nhận lớp.
+
+Khi gia sư thay đổi lịch rảnh, hệ thống kiểm tra các lớp
+đã xác nhận và những yêu cầu đặt lớp còn hiệu lực.
+Nếu lịch mới không còn đáp ứng thời gian của các lớp này,
+hệ thống sẽ thông báo lỗi để gia sư điều chỉnh lại.
+
+\textbf{API:}
+\texttt{GET /api/bookings/me} lấy thông tin người dùng
+kèm lịch rảnh đã lưu,
+\texttt{GET /api/bookings/} lấy danh sách các lượt đặt lớp
+và \texttt{PUT /api/bookings/schedule} cập nhật lịch rảnh
+hằng tuần. Backend cũng cung cấp
+\texttt{GET /api/bookings/schedule} để truy vấn riêng
+lịch rảnh của người dùng.
 
 % ---------------------------------------------------------------------
 \subsection{Đặt lịch định kỳ và thanh toán phí nhận lớp}
