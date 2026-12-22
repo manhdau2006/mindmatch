@@ -238,6 +238,16 @@ Worker kiểm tra hết hạn mỗi 15 giây. API đọc danh sách cũng xử l
 
 Mở tài khoản Admin để xem giao dịch, dòng tiền phí nhận lớp và người trả. Đổi mức phí thành 120.000đ, sau đó tạo yêu cầu mới để kiểm tra mức mới. Transaction của yêu cầu trước giữ số tiền đã lưu. Có thể đưa cấu hình trở lại 100.000đ sau khi demo.
 
+#### Kiểm thử bằng hai tài khoản đăng nhập thật
+
+Firebase lưu phiên đăng nhập theo từng trình duyệt và địa chỉ, nên mọi tab `http://localhost:3000` trong cùng trình duyệt dùng chung một tài khoản. Để thử học viên và gia sư cùng lúc, đăng nhập mỗi tài khoản trong một môi trường riêng:
+
+1. Cửa sổ thường và cửa sổ ẩn danh (Ctrl + Shift + N trên Chrome/Edge). Phiên ẩn danh mất khi đóng cửa sổ.
+2. Hai trình duyệt khác nhau, ví dụ Chrome và Edge.
+3. Hai profile trình duyệt, giữ phiên lâu dài.
+
+Tài khoản gia sư cần được Admin duyệt tại `/admin/tutors` trước khi nhận lớp. Tài khoản Admin cần email đã xác thực và custom claim `admin: true`.
+
 #### Dữ liệu đã kiểm chứng trong phiên triển khai
 
 Cặp học viên 9 và gia sư 11 có lớp Thứ Ba, Thứ Năm, 19 giờ đến 20 giờ từ 17/11/2026, Booking `089d1ab1-ba8d-4138-81a2-d791ac729a86`. Đã thử thất bại, thanh toán lại thành công và gửi lặp. Hai tài khoản cùng thấy `confirmed`, khoản phí 100.000đ có đúng một sự kiện `paid`.
