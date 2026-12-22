@@ -140,7 +140,6 @@ async function checkConflicts(db, rule, match, excludeId) {
 }
 
 export async function createRecurringRequest(studentId, body) {
-  check(demoEnabled(), "Chưa hỗ trợ thanh toán nhận lớp ngoài demo local", 403);
   integer(body.matchId);
   const initial = await prisma.match.findUnique({
     where: { id: body.matchId },
@@ -177,9 +176,10 @@ export async function createRecurringRequest(studentId, body) {
           create: {
             amount,
             purpose: "class_acceptance",
+            status: "pending",
             payerId: match.tutorId,
             currency: "vnd",
-            provider: "local",
+            provider: demoEnabled() ? "local" : "unconfigured",
             commissionBps: 10000,
             commission: amount,
             tutorIncome: 0,

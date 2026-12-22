@@ -130,6 +130,7 @@ export function RecurringRequestForm({
   );
   const [endDate, setEndDate] = useState("");
   const [validationError, setValidationError] = useState("");
+  const submitBlockedMessage = busy ? "Đang xử lý thao tác đặt lịch. Vui lòng chờ." : "";
 
   function toggleDay(day) {
     setSelectedDays((current) =>
@@ -141,6 +142,7 @@ export function RecurringRequestForm({
   }
   function submit(event) {
     event.preventDefault();
+    if (submitBlockedMessage) return;
     if (selectedDays.length === 0) {
       setValidationError("Chọn ít nhất một thứ trong lịch rảnh của gia sư.");
       return;
@@ -260,7 +262,16 @@ export function RecurringRequestForm({
             {validationError}
           </p>
         )}
-        <button disabled={busy || config.paymentMode !== "local"}>
+        {submitBlockedMessage && (
+          <p id="recurring-request-blocked" className="schedule-hint" role="status">
+            {submitBlockedMessage}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={Boolean(submitBlockedMessage)}
+          aria-describedby={submitBlockedMessage ? "recurring-request-blocked" : undefined}
+        >
           Gửi yêu cầu đặt chỗ
         </button>
       </fieldset>
@@ -830,7 +841,9 @@ function BookingSession({ currentUser, demoUI, demoId }) {
       )}
       {me && config && (
         <>
-          {config.paymentMode === "disabled" && <p>Chưa hỗ trợ thanh toán nhận lớp ngoài demo local.</p>}
+          {config.paymentMode === "disabled" && (
+            <p>Bạn có thể gửi yêu cầu đặt chỗ. Yêu cầu sẽ chờ xác nhận vì thanh toán phí nhận lớp chưa khả dụng.</p>
+          )}
           <div className="identity-row">
             <p>
               {me.user.name} · {roleLabels[me.user.role] || me.user.role}
@@ -943,7 +956,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                 request={request}
                 onAction={act}
                 busy={busy}
-                canPay={config.paymentMode === "local"}
+                canPay={config.paymentMode === "local" && booking.transaction?.provider === "local"}
                 now={now}
                 onOpenReview={(target) => setReviewTarget(target)}
               />
