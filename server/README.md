@@ -107,7 +107,6 @@ Kết nối: `io('http://localhost:5000', { auth: { userId: 1 } })`. Server tự
 | Nhận về | `messages_read` | `{ conversationId, readerId, messageIds }` |
 | Nhận về | `typing` | `{ conversationId, userId, isTyping }` |
 | Nhận về | `presence` | `{ userId, isOnline, lastActiveAt }` |
-| Nhận về | `conversation_created`, `conversation_closed` | Hội thoại mới / bị đóng |
 
 ## Lỗi hay gặp
 
