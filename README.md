@@ -392,6 +392,8 @@ Chạy riêng luồng định kỳ bằng `npm.cmd run test:recurring` trong th�
 
 Kết quả thực chạy trong phiên triển khai ngày **15/11/2026** đã đạt **26/26, fail 0**, lần cuối khoảng 13,68 giây. Bốn migration gồm chat và ba migration module đã áp dụng, schema up to date. Build frontend đạt 1.641 module, còn cảnh báo bundle lớn hơn 500 kB.
 
+Lần chạy lại ngày **22/12/2026** trên nhánh `cong`, sau khi tách thanh toán mô phỏng khỏi `AUTH_MODE`: `test:booking` đạt **30/30**, `test:recurring` đạt **18/18**, `test:identity` ở frontend đạt **6/6**, `prisma validate` hợp lệ và schema up to date. Build frontend đạt 1.672 module, vẫn còn cảnh báo bundle lớn hơn 500 kB.
+
 | Trường hợp kiểm chứng | Kết quả |
 |---|---|
 | Phụ huynh gửi lịch lặp, đúng gia sư trả phí, cả hai thấy lớp xác nhận | Đạt qua PostgreSQL và HTTP API |
