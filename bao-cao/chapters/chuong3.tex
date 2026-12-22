@@ -16,11 +16,21 @@ trên hệ thống MindMatch, từ đăng ký tài khoản, quẹt thẻ ghép �
 % ---------------------------------------------------------------------
 \subsection{Đăng ký tài khoản và duyệt KYC}
 \owner{Nguyên}
-\hinh[0.8]{chuong3/nguyen_dangky.png}{Màn hình đăng ký tài khoản}{fig:ui_dangky}
-\textbf{Chức năng:} \todo[Nguyên]{} \quad \textbf{API:} \texttt{\todo{POST /api/auth/register}}
+\hinh[0.87]{chuong3/nguyen_dangky.png}{Màn hình đăng ký tài khoản tại \texttt{/login}}{fig:ui_dangky}
+\noindent\textbf{Chức năng.} Khách chọn \emph{Tạo tài khoản}, nhập email và mật khẩu, rồi mở liên kết
+xác thực. Sau khi xác thực, trang \texttt{/onboarding} nhận thông tin hồ sơ và vai trò đã chọn.
 
-\hinh[0.8]{chuong3/nguyen_admin_kyc.png}{Màn hình Admin duyệt chứng chỉ gia sư}{fig:ui_kyc}
-\textbf{Chức năng:} \todo[Nguyên]{} \quad \textbf{API:} \texttt{\todo{}}
+\noindent\textbf{API và dịch vụ.} Firebase Authentication tạo tài khoản và gửi liên kết xác thực.
+Sau khi hồ sơ Firestore được lưu, \texttt{POST /api/auth/provision} nhận Firebase ID token để
+đồng bộ người dùng vào PostgreSQL.
+
+\hinh[0.92]{chuong3/nguyen_admin_kyc.png}{Màn hình Admin kiểm duyệt hồ sơ gia sư tại \texttt{/admin/tutors}}{fig:ui_kyc}
+\noindent\textbf{Chức năng.} Admin lọc hồ sơ theo trạng thái, xem thông tin đã nộp, duyệt hoặc từ chối
+kèm lý do. Gia sư theo dõi kết quả tại \texttt{/profile} và có thể gửi lại sau khi chỉnh sửa.
+
+\noindent\textbf{API và dịch vụ.} Giao diện đọc \path{tutorApplications/{uid}} và ghi quyết định
+bằng transaction Firestore. Quy tắc Firestore kiểm tra custom claim Admin, email đã xác thực
+và UID người duyệt khác UID chủ hồ sơ.
 
 % ---------------------------------------------------------------------
 \subsection{Quẹt thẻ và thông báo ghép đôi}
@@ -151,19 +161,48 @@ danh sách đánh giá kèm điểm trung bình của gia sư.\\
 \fussy
 
 % ---------------------------------------------------------------------
+
 \subsection{Dashboard quản trị}
 \owner{Linh / Nguyên}
 \sloppy
-\hinh[0.9]{chuong3/admin_dashboard.png}{Giao diện quản trị tiếp nhận khiếu nại và quản lý khóa tài khoản}{fig:ui_admin}
-\textbf{Chức năng:} tại trang \texttt{/admin/reports} (\texttt{AdminReports.jsx}), Admin lọc
-các đơn khiếu nại theo trạng thái (\emph{Chờ xử lý}, \emph{Đã xử lý}, \emph{Đã bác bỏ}),
-xem lý do và bằng chứng đính kèm, nhập ghi chú và chọn \emph{Bác bỏ}, \emph{Đánh dấu đã xử lý}
-hoặc \emph{Xử lý \& Cấm tài khoản}. Tab \emph{Tài khoản} cho phép tìm kiếm người dùng theo tên
-hoặc email, theo dõi số lượt bị báo cáo và thực hiện khóa/mở khóa tài khoản trực tiếp.
-\todo[Nguyên]{Bổ sung mô tả màn hình /admin/tutors nếu gộp ảnh duyệt hồ sơ gia sư}\\
-\textbf{API:} \texttt{GET /api/reports}, \texttt{PATCH /api/reports/:id},
-\texttt{GET /api/admin/users}, \texttt{PATCH /api/admin/users/:id/ban}.
+
+Dashboard quản trị gồm hai nhóm chức năng chính: duyệt hồ sơ gia sư tại
+trang \texttt{/admin/tutors} và quản lý khiếu nại, tài khoản tại
+trang \texttt{/admin/reports}.
+
+\textbf{Chức năng duyệt hồ sơ gia sư:} tại trang \texttt{/admin/tutors},
+Admin theo dõi hàng chờ duyệt, xem thông tin hồ sơ và ghi nhận quyết định
+chấp thuận hoặc từ chối đối với từng hồ sơ đăng ký làm gia sư.
+Dữ liệu hồ sơ được quản lý thông qua collection
+\texttt{tutorApplications} của Firestore.
+
+\textbf{Chức năng quản lý khiếu nại và tài khoản:} tại trang
+\texttt{/admin/reports} (\texttt{AdminReports.jsx}), Admin có thể lọc
+các đơn khiếu nại theo trạng thái (\emph{Chờ xử lý}, \emph{Đã xử lý},
+\emph{Đã bác bỏ}), xem lý do và bằng chứng đính kèm, nhập ghi chú xử lý
+và lựa chọn một trong các thao tác: \emph{Bác bỏ},
+\emph{Đánh dấu đã xử lý} hoặc \emph{Xử lý \& Cấm tài khoản}.
+Ngoài ra, tab \emph{Tài khoản} cho phép Admin tìm kiếm người dùng
+theo tên hoặc email, theo dõi số lượt bị báo cáo và thực hiện khóa
+hoặc mở khóa tài khoản trực tiếp.
+
+\hinh[0.9]{chuong3/admin_dashboard.png}
+{Màn hình quản lý khiếu nại và tài khoản của Admin}{fig:ui_admin}
+
+\noindent\textbf{API và dịch vụ.}
+Màn hình duyệt hồ sơ gia sư sử dụng collection
+\texttt{tutorApplications} của Firestore.
+Màn hình khiếu nại và quản lý tài khoản sử dụng các API:
+\texttt{GET /api/reports},
+\texttt{PATCH /api/reports/:id},
+\texttt{GET /api/admin/users} và
+\path{PATCH /api/admin/users/:id/ban}.
+Các API quản trị đều kiểm tra vai trò \texttt{admin} ở backend
+để đảm bảo chỉ người dùng có quyền quản trị mới được thực hiện
+các thao tác tương ứng.
+
 \fussy
+
 
 % =====================================================================
 \section{Kiểm thử các kịch bản nghiệp vụ}
@@ -188,8 +227,12 @@ biểu.
 \hline
 \rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Các bước / Dữ liệu} & \textbf{Kết quả mong đợi} & \textbf{KQ} \\ \hline
 \endhead
-TC01 & Đăng ký tài khoản hợp lệ            & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
-TC02 & Admin từ chối KYC                   & \todo[Nguyên]{} & \todo[Nguyên]{} & \todo{} \\ \hline
+TC01 & Đăng ký và hoàn tất hồ sơ
+     & Dùng email thử nghiệm, đăng ký tại \texttt{/login}, mở liên kết xác thực rồi điền và lưu hồ sơ học viên.
+     & Email được xác thực và trường \texttt{onboardingComplete} của hồ sơ có giá trị \texttt{true}. & Đạt \\ \hline
+TC02 & Admin từ chối hồ sơ gia sư
+     & Tạo một đơn \texttt{pending}. Admin khác chủ hồ sơ mở đơn, nhập lý do và xác nhận từ chối.
+     & Đơn ở trạng thái \texttt{rejected}, có lý do, UID Admin và thời điểm duyệt. Gia sư đọc được lý do. & Đạt \\ \hline
 TC03 & Hai bên cùng Like tạo Match
      & Học viên lưu nguyện vọng (\texttt{PUT /preferences}), gửi \texttt{POST /interactions} \{action: \texttt{like}, \texttt{introMessage}\}; gia sư gửi lại \texttt{like} cho học viên đó (\texttt{server/test/matching.test.js})
      & Lần đầu trả 200 \texttt{matched = false}; lần sau trả 201 \texttt{matched = true}, tạo bản ghi \texttt{matches} kèm \texttt{matchScore}, tự mở \texttt{conversations} có tin nhắn mở đầu và phát \texttt{match\_created} & Đạt \\ \hline
