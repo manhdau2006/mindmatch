@@ -440,17 +440,25 @@ export default function Matcher() {
         )}
 
         {/* Expandable Breakdown */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setExpandedBreakdownId(isExpanded ? null : item.id)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            <span>{isExpanded ? 'Ẩn phân tích điểm' : 'Xem chi tiết điểm tương thích'}</span>
-          </button>
-          {isExpanded && <MatchScoreBreakdown breakdown={item.matchBreakdown} />}
-        </div>
+        {item.matchScore != null && item.matchBreakdown ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => setExpandedBreakdownId(isExpanded ? null : item.id)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            >
+              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <span>{isExpanded ? 'Ẩn phân tích điểm' : 'Xem chi tiết điểm tương thích'}</span>
+            </button>
+            {isExpanded && <MatchScoreBreakdown breakdown={item.matchBreakdown} />}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 italic">
+            {isStudent
+              ? 'Hãy thiết lập Nguyện vọng học tập (/preferences) để tính điểm tương thích chính xác.'
+              : 'Học viên chưa thiết lập nguyện vọng nên chưa có bảng phân tích điểm.'}
+          </p>
+        )}
       </div>
     );
   };
