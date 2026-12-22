@@ -128,9 +128,9 @@ Trong lúc phát triển giao diện, có thể dùng `npm.cmd run dev -- --host
 | Vị trí | Biến | Giá trị hoặc mục đích |
 |---|---|---|
 | Backend | `DATABASE_URL` | PostgreSQL local, bắt buộc |
-| Backend | `AUTH_MODE` | `dev` cho tài khoản demo, `token` cho Firebase ID token |
-| Backend | `NODE_ENV` | `development` bắt buộc cho thanh toán demo local |
-| Backend | `PAYMENT_MODE` | `local` trong cấu hình demo |
+| Backend | `AUTH_MODE` | `dev` cho tài khoản demo `?as=`, `token` chỉ nhận Firebase ID token. Không ảnh hưởng thanh toán mô phỏng |
+| Backend | `NODE_ENV` | `development` hoặc `test` bắt buộc cho thanh toán mô phỏng |
+| Backend | `PAYMENT_MODE` | `local` để bật phí nhận lớp, chi trả và hoàn tiền mô phỏng, với cả `AUTH_MODE=dev` lẫn `token` |
 | Backend | `REQUEST_HOLD_HOURS` | Thời hạn chờ gia sư, mặc định 24 giờ, tối đa 168 giờ |
 | Backend | `PORT` | `5000` |
 | Backend | `CORS_ORIGINS` | Origin frontend, ví dụ `http://127.0.0.1:3000` |
@@ -403,7 +403,7 @@ Module Match cần tạo/cập nhật `Match` active bằng cùng ID PostgreSQL 
 node prisma/link-firebase.js 'email-user-backend' 'firebase-uid'
 ```
 
-Khi kiểm thử đăng nhập thật, đặt `AUTH_MODE=token`, điền Firebase service account, cấu hình frontend Firebase và build với `VITE_BOOKING_DEMO=false`. Luồng này còn cần xác minh bằng tài khoản Firebase của nhóm. Phí nhận lớp của đồ án dùng mô phỏng local.
+Khi kiểm thử đăng nhập thật, đặt `AUTH_MODE=token`, điền Firebase service account, cấu hình frontend Firebase và build với `VITE_BOOKING_DEMO=false`. Giữ `PAYMENT_MODE=local` và `NODE_ENV=development` thì học viên vẫn gửi yêu cầu và gia sư vẫn trả phí nhận lớp mô phỏng sau khi đăng nhập. Các lối tắt chỉ dành cho demo, như hoàn tất buổi học trước giờ kết thúc, vẫn cần `AUTH_MODE=dev`. Phí nhận lớp của đồ án dùng mô phỏng local.
 
 ### Xử lý lỗi local đã gặp
 
