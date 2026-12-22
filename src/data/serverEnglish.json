@@ -29,5 +29,9 @@
   "Không tìm thấy kết nối Match": "Match not found.",
   "Không thể đồng bộ tài khoản": "Could not sync account",
   "Không thể thực hiện yêu cầu. Vui lòng thử lại.": "Could not complete the request. Try again.",
-  "Chưa hỗ trợ thanh toán nhận lớp ngoài demo local.": "Acceptance fee payment is available only in local demo mode."
+  "Chưa hỗ trợ thanh toán nhận lớp ngoài demo local.": "Acceptance fee payment is available only in local demo mode.",
+  "Vui lòng đồng ý với thỏa thuận học tập.": "Please accept the tutoring agreement.",
+  "Thỏa thuận đã thay đổi. Vui lòng tải lại và xem lại.": "The agreement has changed. Reload and review it.",
+  "Phí nhận lớp đã thay đổi. Vui lòng xem lại thỏa thuận.": "The acceptance fee has changed. Please review the agreement again.",
+  "Gia sư cần đồng ý với thỏa thuận trước khi thanh toán.": "The tutor must accept the agreement before paying."
 }

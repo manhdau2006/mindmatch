@@ -372,7 +372,6 @@
   "lượt thích tương hợp kết nối": "likes compatibility connection",
   "Mở trang ghép đôi": "Open matching",
   "Làm thế nào để đặt lịch với gia sư?": "How do I book with a tutor?",
-  "Trong chế độ mô phỏng cục bộ, sau khi kết nối, học viên mở Đặt lịch và chọn gia sư. Chọn ngày bắt đầu và khung giờ nằm trong lịch rảnh hằng tuần của gia sư, gửi yêu cầu rồi theo dõi trạng thái. Hiện việc tạo yêu cầu lớp định kỳ chỉ khả dụng trong chế độ này.": "In local demo mode, connected students can open Bookings and choose a tutor. Choose a start date and time within the tutor's weekly availability, send the request and follow its status. Recurring class requests are currently available only in this mode.",
   "đặt lịch gửi yêu cầu đặt lớp": "book session request class",
   "Mở trang đặt lịch": "Open bookings",
   "Tôi thiết lập lịch rảnh như thế nào?": "How do I set my availability?",
@@ -1032,5 +1031,16 @@
   "CN": "Sun",
   "Chế độ sáng": "Light",
   "Chế độ tối": "Dark",
-  "Xem thông báo": "View notifications"
+  "Xem thông báo": "View notifications",
+  "Sau khi kết nối, học viên mở Đặt lịch, chọn gia sư và khung giờ trong lịch rảnh, rồi đồng ý với thỏa thuận để gửi yêu cầu. Gia sư xem và đồng ý với thỏa thuận trước khi thanh toán phí nhận lớp.": "After connecting, open Bookings, choose a tutor and an available time, then accept the agreement to send the request. The tutor reviews and accepts the agreement before paying the acceptance fee.",
+  "Thỏa thuận học tập": "Tutoring agreement",
+  "Ngày kết thúc": "End date",
+  "Chưa ấn định": "No end date set",
+  "Học viên đã đồng ý ·": "Learner accepted ·",
+  "Gia sư đã đồng ý ·": "Tutor accepted ·",
+  "Tôi đã đọc và đồng ý với thỏa thuận học tập.": "I have read and agree to the tutoring agreement.",
+  "Đồng ý với thỏa thuận học tập": "Accept tutoring agreement",
+  "Gửi yêu cầu đặt chỗ thành công": "Booking request sent",
+  "Đang gửi yêu cầu...": "Sending request...",
+  "Bạn có thể gửi yêu cầu. Thanh toán phí nhận lớp hiện chưa khả dụng.": "You can submit a request. Acceptance fee payments are currently unavailable."
 }

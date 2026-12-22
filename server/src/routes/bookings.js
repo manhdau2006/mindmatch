@@ -15,6 +15,7 @@ import {
 import { userRoom } from "../views.js";
 import {
   createRecurringRequest,
+  acceptTutoringAgreement,
   payAcceptanceFee,
   rejectRecurringRequest,
   paymentConfig,
@@ -191,6 +192,10 @@ export function bookingRoutes(io) {
     res.json(
       notify(await rejectRecurringRequest(req.userId, req.params.id, req.body), req.userId),
     );
+  });
+  router.post("/:id/agreement", async (req, res) => {
+    role(req, "tutor");
+    res.json(notify(await acceptTutoringAgreement(req.userId, req.params.id, req.body), req.userId));
   });
   router.post("/:id/pay-acceptance", async (req, res) => {
     role(req, "tutor");

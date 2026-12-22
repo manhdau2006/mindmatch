@@ -1,3 +1,4 @@
+import { agreementTerms, agreementVersion } from "../../shared/tutoringAgreement.js";
 import { prisma } from "./db.js";
 import {
   bookingInclude,
@@ -140,7 +141,8 @@ async function checkConflicts(db, rule, match, excludeId) {
 }
 
 export async function createRecurringRequest(studentId, body) {
-  check(demoEnabled(), "Chưa hỗ trợ thanh toán nhận lớp ngoài demo local", 403);
+  check(body.agreementAccepted === true, "Vui lòng đồng ý với thỏa thuận học tập.", 400);
+  check(body.agreementVersion === agreementVersion, "Thỏa thuận đã thay đổi. Vui lòng tải lại và xem lại.", 409);
   integer(body.matchId);
   const initial = await prisma.match.findUnique({
     where: { id: body.matchId },
@@ -163,6 +165,7 @@ export async function createRecurringRequest(studentId, body) {
     await checkConflicts(db, rule, match);
     const config = await paymentConfig(db);
     const amount = integer(config.acceptanceFeeVnd, 1000);
+    check(body.acceptanceFeeVnd === amount, "Phí nhận lớp đã thay đổi. Vui lòng xem lại thỏa thuận.", 409);
     const expiresAt = new Date(
       Math.min(now.getTime() + requestHoldHours() * 3600000, first.getTime()),
     );
@@ -173,13 +176,27 @@ export async function createRecurringRequest(studentId, body) {
         status: "pending_tutor",
         expiresAt,
         ...rule,
+        agreement: {
+          version: agreementVersion,
+          learnerAcceptedAt: now.toISOString(),
+          tutor: { id: match.tutorId, name: match.tutor.name },
+          learner: { id: match.studentId, name: match.student.name },
+          weekdays: rule.recurrenceWeekdays,
+          startDate: body.startDate,
+          endDate: body.endDate || null,
+          startTime: rule.startTime,
+          endTime: rule.endTime,
+          timeZone: rule.timeZone,
+          acceptanceFeeVnd: amount,
+          terms: agreementTerms,
+        },
         transaction: {
           create: {
             amount,
             purpose: "class_acceptance",
             payerId: match.tutorId,
             currency: "vnd",
-            provider: "local",
+            provider: demoEnabled() ? "local" : "unconfigured",
             commissionBps: 10000,
             commission: amount,
             tutorIncome: 0,
@@ -247,6 +264,25 @@ export async function rejectRecurringRequest(tutorId, bookingId, body) {
   });
 }
 
+export async function acceptTutoringAgreement(tutorId, bookingId, body) {
+  check(body.agreementAccepted === true, "Vui lòng đồng ý với thỏa thuận học tập.", 400);
+  return prisma.$transaction(async (db) => {
+    const booking = await lockedRequest(db, tutorId, bookingId);
+    check(booking.agreement?.version && booking.agreement.version === body.agreementVersion,
+      "Thỏa thuận đã thay đổi. Vui lòng tải lại và xem lại.", 409);
+    if (booking.tutorAgreementAcceptedAt) return booking;
+    await validMatch(db, booking.matchId, booking.match.studentId);
+    const now = new Date();
+    check(booking.status === "pending_tutor" && booking.expiresAt > now,
+      "Yêu cầu đã được xử lý hoặc hết hạn", 409);
+    return db.booking.update({
+      where: { id: bookingId },
+      data: { tutorAgreementAcceptedAt: now },
+      include: bookingInclude,
+    });
+  });
+}
+
 export async function payAcceptanceFee(tutorId, bookingId, body) {
   check(demoEnabled(), "Chỉ hỗ trợ thanh toán giả lập trong demo local", 403);
   check(
@@ -271,6 +307,8 @@ export async function payAcceptanceFee(tutorId, bookingId, body) {
       "Người đóng phí phải là gia sư nhận yêu cầu",
       403,
     );
+    check(!booking.agreement || booking.tutorAgreementAcceptedAt,
+      "Gia sư cần đồng ý với thỏa thuận trước khi thanh toán.", 409);
     const eventId = `acceptance:${transaction.id}:${body.attemptId}`;
     const outcome = body.outcome === "success" ? "paid" : "failed";
     const previous = await db.paymentEvent.findUnique({

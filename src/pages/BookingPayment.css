@@ -368,3 +368,30 @@
     flex-basis: 100%;
   }
 }
+
+.booking-page .tutoring-agreement {
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid #dce3ee;
+  border-radius: 10px;
+}
+
+.booking-page .tutoring-agreement dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 12px;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+
+.booking-page .tutoring-agreement dt { font-weight: 600; }
+
+.booking-page .request-sent:disabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #047857;
+  color: white;
+  cursor: default;
+  opacity: 1;
+}

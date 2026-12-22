@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
+import { Check } from "lucide-react";
+import { agreementTerms, agreementVersion } from "../../shared/tutoringAgreement.js";
 import { useAuth } from "../context/AuthContext";
-import { API_URL, apiFetch } from "../lib/chatApi";
+import { API_URL, apiFetch, socketAuth } from "../lib/chatApi";
 import ReviewModal from "../components/ReviewModal";
 import { AccountBannedCard, LoginRequiredCard } from "../components/AuthStateCard";
 import {
@@ -111,13 +113,41 @@ export function RecurringScheduleSummary({ booking }) {
   );
 }
 
+function TutoringAgreement({ agreement, tutorAcceptedAt, children }) {
+  const [language] = "vi-VN".split("-");
+  const terms = agreement.terms[language];
+  return (
+    <details className="tutoring-agreement">
+      <summary>Thỏa thuận học tập</summary>
+      <dl>
+        <dt>Gia sư</dt><dd>{agreement.tutor.name}</dd>
+        <dt>Học viên</dt><dd>{agreement.learner.name}</dd>
+        <dt>Lịch học</dt>
+        <dd>{weekdays.filter(day => agreement.weekdays.includes(day.value)).map(day => day.label).join(", ")}
+          {" · "}{agreement.startTime}–{agreement.endTime} · Giờ Việt Nam
+        </dd>
+        <dt>Bắt đầu từ ngày</dt><dd>{calendarDate(agreement.startDate)}</dd>
+        <dt>Ngày kết thúc</dt><dd>{agreement.endDate ? calendarDate(agreement.endDate) : "Chưa ấn định"}</dd>
+        <dt>Phí nhận lớp một lần · Gia sư đóng</dt><dd>{money(agreement.acceptanceFeeVnd)}</dd>
+        <dt>Phiên bản</dt><dd>{agreement.version}</dd>
+      </dl>
+      <p>{terms.tuition}</p>
+      <p>{terms.schedule}</p>
+      <p>{terms.confirmation}</p>
+      {agreement.learnerAcceptedAt && <p>Học viên đã đồng ý · {time(agreement.learnerAcceptedAt)}</p>}
+      {tutorAcceptedAt && <p>Gia sư đã đồng ý · {time(tutorAcceptedAt)}</p>}
+      {children}
+    </details>
+  );
+}
+
 export function RecurringRequestForm({
   match,
   config,
   request,
   onAction,
   busy,
-  onSent,
+  learner,
 }) {
   const offered = match.tutor.weeklySchedule;
   const [selectedDays, setSelectedDays] = useState(
@@ -131,16 +161,43 @@ export function RecurringRequestForm({
   const [endDate, setEndDate] = useState("");
   const [validationError, setValidationError] = useState("");
 
+  const [agreedTo, setAgreedTo] = useState(null);
+  const [submission, setSubmission] = useState("idle");
+  const submitting = useRef(false);
+  const preview = {
+    version: agreementVersion,
+    tutor: { id: match.tutor.id, name: match.tutor.name },
+    learner: { id: learner.id, name: learner.name },
+    weekdays: selectedDays,
+    startTime,
+    endTime,
+    startDate,
+    endDate,
+    acceptanceFeeVnd: config.acceptanceFeeVnd,
+    terms: agreementTerms,
+  };
+  const details = JSON.stringify(preview);
+  useEffect(() => setAgreedTo(null), [details]);
+  const agreed = agreedTo === details;
+  const sent = submission === "sent";
+
+  function edit(setter, value) {
+    setter(value);
+    setAgreedTo(null);
+    setSubmission("idle");
+    setValidationError("");
+  }
+
   function toggleDay(day) {
-    setSelectedDays((current) =>
+    edit(setSelectedDays, (current) =>
       current.includes(day)
         ? current.filter((value) => value !== day)
         : [...current, day].sort((a, b) => a - b),
     );
-    setValidationError("");
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    if (!agreed || busy || submitting.current || sent || !offered) return;
     if (selectedDays.length === 0) {
       setValidationError("Chọn ít nhất một thứ trong lịch rảnh của gia sư.");
       return;
@@ -156,17 +213,29 @@ export function RecurringRequestForm({
       return;
     }
     setValidationError("");
-    onAction(async () => {
-      const result = await request("/requests", "POST", {
-        matchId: match.id,
-        weekdays: selectedDays,
-        startTime,
-        endTime,
-        startDate,
-        ...(endDate ? { endDate } : {}),
+    submitting.current = true;
+    setSubmission("sending");
+    try {
+      await onAction(async () => {
+        await request("/requests", "POST", {
+          matchId: match.id,
+          weekdays: selectedDays,
+          startTime,
+          endTime,
+          startDate,
+          ...(endDate ? { endDate } : {}),
+          agreementAccepted: true,
+          agreementVersion,
+          acceptanceFeeVnd: config.acceptanceFeeVnd,
+        });
+        setSubmission("sent");
+      }, (error) => {
+        setValidationError(error.message);
       });
-      onSent(result);
-    });
+    } finally {
+      setSubmission(state => state === "sending" ? "idle" : state);
+      submitting.current = false;
+    }
   }
 
   if (!offered)
@@ -209,7 +278,7 @@ export function RecurringRequestForm({
               min={offered.startTime}
               max={offered.endTime}
               value={startTime}
-              onChange={(event) => setStartTime(event.target.value)}
+              onChange={(event) => edit(setStartTime, event.target.value)}
             />
           </label>
           <label>
@@ -220,7 +289,7 @@ export function RecurringRequestForm({
               min={offered.startTime}
               max={offered.endTime}
               value={endTime}
-              onChange={(event) => setEndTime(event.target.value)}
+              onChange={(event) => edit(setEndTime, event.target.value)}
             />
           </label>
           <label>
@@ -230,7 +299,7 @@ export function RecurringRequestForm({
               type="date"
               min={todayVietnam()}
               value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
+              onChange={(event) => edit(setStartDate, event.target.value)}
             />
           </label>
         </div>
@@ -240,29 +309,30 @@ export function RecurringRequestForm({
             type="date"
             min={startDate}
             value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
+            onChange={(event) => edit(setEndDate, event.target.value)}
           />
         </label>
         <p className="recurrence-preview">
           {selectedDays.length} buổi/tuần · {startTime}–{endTime}
         </p>
-        <div className="acceptance-fee-note">
-          <strong>
-            Gia sư đóng {money(config.acceptanceFeeVnd)} phí nhận lớp một lần
-          </strong>
-          <p>
-            Phụ huynh gửi yêu cầu để gia sư xem xét và thanh toán nhận lớp. Học
-            phí định kỳ do hai bên thỏa thuận và thanh toán ngoài MindMatch.
-          </p>
-        </div>
+        <TutoringAgreement agreement={preview} />
+        <label>
+          <input type="checkbox" required checked={agreed}
+            onChange={event => setAgreedTo(event.target.checked ? details : null)} />
+          Tôi đã đọc và đồng ý với thỏa thuận học tập.
+        </label>
         {validationError && (
           <p className="booking-error" role="alert">
             {validationError}
           </p>
         )}
-        <button disabled={busy || config.paymentMode !== "local"}>
-          Gửi yêu cầu đặt chỗ
-        </button>
+        <div aria-live="polite">
+          <button type="submit" className={sent ? "request-sent" : undefined}
+            disabled={!agreed || busy || submission !== "idle"} aria-busy={submission === "sending"}>
+            {sent ? <><Check size={18} aria-hidden="true" />Gửi yêu cầu đặt chỗ thành công</>
+              : submission === "sending" ? "Đang gửi yêu cầu..." : "Gửi yêu cầu đặt chỗ"}
+          </button>
+        </div>
       </fieldset>
     </form>
   );
@@ -297,7 +367,7 @@ function TutorDecision({ booking, request, onAction, busy, canPay }) {
       )}
       <div className="decision-buttons">
         <button
-          disabled={busy || !canPay}
+          disabled={busy || !canPay || (booking.agreement && !booking.tutorAgreementAcceptedAt)}
           onClick={() => {
             setShowPayment(true);
             setShowRejection(false);
@@ -316,7 +386,7 @@ function TutorDecision({ booking, request, onAction, busy, canPay }) {
           Từ chối yêu cầu
         </button>
       </div>
-      {canPay && showPayment && (
+      {canPay && showPayment && (!booking.agreement || booking.tutorAgreementAcceptedAt) && (
         <div className="payment-simulation">
           <h4>Thanh toán giả lập phí nhận lớp</h4>
           <p>
@@ -432,6 +502,19 @@ export function RecurringBookingCard({
       <p className="schedule-hint">
         Học phí định kỳ được hai bên thanh toán ngoài MindMatch.
       </p>
+      {booking.agreement && (
+        <TutoringAgreement agreement={booking.agreement} tutorAcceptedAt={booking.tutorAgreementAcceptedAt}>
+          {assignedTutor && status === "pending_tutor" && !booking.tutorAgreementAcceptedAt && (
+            <button type="button" disabled={busy} onClick={() => onAction(() =>
+              request(`/${booking.id}/agreement`, "POST", {
+                agreementAccepted: true,
+                agreementVersion: booking.agreement.version,
+              }))}>
+              Đồng ý với thỏa thuận học tập
+            </button>
+          )}
+        </TutoringAgreement>
+      )}
       {assignedTutor && booking.transaction && status === "pending_tutor" && (
         <TutorDecision
           canPay={canPay}
@@ -714,45 +797,41 @@ function BookingSession({ currentUser, demoUI, demoId }) {
     };
   }, [load]);
   useEffect(() => {
+    if (!reviewAuth) return;
     let active = true;
-    let socket;
-    getAuth()
-      .then((auth) => {
-        if (!active || (!auth.userId && !auth.token)) return;
-        socket = io(API_URL, { auth });
-        socket.on("account_banned", () => {
-          if (!active) return;
-          loadVersion.current++;
-          setMe(null);
-          setReviewTarget(null);
-          setError("Tài khoản đã bị khóa");
-        });
-        socket.on("booking_updated", () =>
-          load().catch((error) => {
-            if (active) setError(error.message);
-          }),
-        );
-      })
-      .catch((error) => {
-        if (active) setError(error.message);
-      });
+    const socket = io(API_URL, { auth: socketAuth(reviewAuth) });
+    const refresh = () => load().catch((error) => {
+      if (active) setError(error.message);
+    });
+    const banned = () => {
+      loadVersion.current++;
+      setMe(null);
+      setReviewTarget(null);
+      setError("Tài khoản đã bị khóa");
+    };
+    socket.on("account_banned", banned);
+    socket.on("booking_updated", refresh);
+    socket.on("connect", refresh);
     return () => {
       active = false;
-      socket?.disconnect();
+      socket.off?.("account_banned", banned);
+      socket.off?.("booking_updated", refresh);
+      socket.off?.("connect", refresh);
+      socket.disconnect();
     };
-  }, [getAuth, load]);
+  }, [reviewAuth, load]);
 
-  async function act(task) {
+  async function act(task, onError = error => setError(error.message)) {
     if (actionRef.current) return null;
     actionRef.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await task();
-      await load();
+      await load().catch(error => setError(error.message));
       return result;
     } catch (error) {
-      setError(error.message);
+      onError(error);
       return null;
     } finally {
       actionRef.current = false;
@@ -830,7 +909,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
       )}
       {me && config && (
         <>
-          {config.paymentMode === "disabled" && <p>Chưa hỗ trợ thanh toán nhận lớp ngoài demo local.</p>}
+          {config.paymentMode === "disabled" && <p>Bạn có thể gửi yêu cầu. Thanh toán phí nhận lớp hiện chưa khả dụng.</p>}
           <div className="identity-row">
             <p>
               {me.user.name} · {roleLabels[me.user.role] || me.user.role}
@@ -891,11 +970,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                   request={request}
                   onAction={act}
                   busy={busy}
-                  onSent={() =>
-                    setNotice(
-                      "Đã gửi yêu cầu. Gia sư sẽ xem lịch và thanh toán phí nhận lớp để xác nhận.",
-                    )
-                  }
+                  learner={me.user}
                 />
               )}
             </section>
@@ -943,7 +1018,7 @@ function BookingSession({ currentUser, demoUI, demoId }) {
                 request={request}
                 onAction={act}
                 busy={busy}
-                canPay={config.paymentMode === "local"}
+                canPay={config.paymentMode === "local" && booking.transaction?.provider === "local"}
                 now={now}
                 onOpenReview={(target) => setReviewTarget(target)}
               />

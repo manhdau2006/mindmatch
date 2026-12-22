@@ -121,6 +121,9 @@ function requestBody(match, overrides = {}) {
     startTime: "19:00",
     endTime: "20:00",
     startDate: dateAfter(3),
+    agreementAccepted: true,
+    agreementVersion: "1",
+    acceptanceFeeVnd: 100000,
     ...overrides,
   };
 }
@@ -142,6 +145,7 @@ async function pay(
   outcome = "success",
   attemptId = randomUUID(),
 ) {
+  await api(tutor, `/${bookingId}/agreement`, "POST", { agreementAccepted: true, agreementVersion: "1" });
   return api(tutor, `/${bookingId}/pay-acceptance`, "POST", {
     outcome,
     attemptId,
@@ -641,7 +645,7 @@ test("Tutor-paid recurring class booking through the real API", async (t) => {
           200,
         );
         const second = await fixture();
-        const secondBooking = await createRequest(second, { weekdays: [6] });
+        const secondBooking = await createRequest(second, { weekdays: [6], acceptanceFeeVnd: 150000 });
         assert.equal(secondBooking.transaction.amount, 150000);
         assert.equal(
           (await pay(first.tutor, firstBooking.id)).body.transaction.amount,
