@@ -159,6 +159,21 @@ export async function createRecurringRequest(studentId, body) {
     const now = new Date();
     const { rule, first } = recurrenceInput(body, now);
     withinAvailability(rule, match.tutor);
+    // The participant locks serialize retries with the original request.
+    const existing = await db.booking.findFirst({
+      where: {
+        matchId: match.id,
+        kind: "recurring_class",
+        ...rule,
+        recurrenceWeekdays: { equals: rule.recurrenceWeekdays },
+        OR: [
+          { status: "pending_tutor", expiresAt: { gt: now } },
+          { status: "confirmed" },
+        ],
+      },
+      include: bookingInclude,
+    });
+    if (existing) return existing;
     await checkConflicts(db, rule, match);
     const config = await paymentConfig(db);
     const amount = integer(config.acceptanceFeeVnd, 1000);

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { prisma } from "../src/db.js";
 import { bookingRoutes } from "../src/routes/bookings.js";
 import { joinRooms } from "../src/chat.js";
@@ -39,9 +40,11 @@ test("token-mode requests remain pending and preserve booking and payment checks
   };
   const created = [];
   const deliveries = [];
+  let broadcastFails = false;
   const router = bookingRoutes({
     to(rooms) {
       return { emit: (event, data) => {
+        if (broadcastFails) throw new Error("Broadcast unavailable");
         assert.equal(created[0].status, data.status);
         deliveries.push({ rooms, event, data });
       } };
@@ -63,6 +66,14 @@ test("token-mode requests remain pending and preserve booking and payment checks
     transaction: { update: async () => {}, updateMany: async () => ({ count: 0 }) },
     booking: {
       findMany: async () => created,
+      findFirst: async ({ where }) => created.find(booking =>
+        booking.matchId === where.matchId &&
+        booking.status === "pending_tutor" &&
+        booking.expiresAt > where.OR[0].expiresAt.gt &&
+        booking.startTime === where.startTime && booking.endTime === where.endTime &&
+        booking.recurrenceStart.getTime() === where.recurrenceStart.getTime() &&
+        JSON.stringify(booking.recurrenceWeekdays) === JSON.stringify(where.recurrenceWeekdays.equals)
+      ),
       updateMany: async () => ({ count: 0 }),
       findUnique: async () => created[0],
       update: async ({ data }) => Object.assign(created[0], data),
@@ -99,7 +110,13 @@ test("token-mode requests remain pending and preserve booking and payment checks
   assert.equal(booking.transaction.create.payerId, 2);
   assert.equal(booking.transaction.create.provider, "unconfigured");
   assert.equal(booking.transaction.create.status, "pending");
-  await assert.rejects(createRecurringRequest(1, body), { status: 409 });
+  broadcastFails = true;
+  const logged = t.mock.method(console, "error", () => {});
+  const retried = await handle("/requests", "student", 1, body);
+  assert.equal(retried.id, booking.id);
+  assert.equal(logged.mock.callCount(), 1);
+  broadcastFails = false;
+  await assert.rejects(createRecurringRequest(1, { ...body, endTime: "15:30" }), { status: 409 });
   assert.equal(created.length, 1);
 
   for (const userId of [1, 2]) {
@@ -117,4 +134,15 @@ test("token-mode requests remain pending and preserve booking and payment checks
   await assert.rejects(payAcceptanceFee(2, "request", {
     outcome: "success", attemptId: "attempt-123456789",
   }), { status: 403 });
+});
+
+
+test("SQL migration permits unconfigured acceptance records only while unpaid", () => {
+  const migration = readFileSync(new URL(
+    "../prisma/migrations/20261222020000_unconfigured_acceptance_transaction/migration.sql",
+    import.meta.url,
+  ), "utf8");
+  assert.match(migration, /DROP CONSTRAINT "acceptance_transaction_valid"/);
+  assert.match(migration, /ADD CONSTRAINT "acceptance_transaction_valid" CHECK/);
+  assert.match(migration, /"provider" = 'unconfigured' AND "status" IN \('pending', 'cancelled'\)/);
 });
