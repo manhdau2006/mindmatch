@@ -1035,5 +1035,7 @@
   "CN": "Sun",
   "Chế độ sáng": "Light",
   "Chế độ tối": "Dark",
-  "Xem thông báo": "View notifications"
+  "Xem thông báo": "View notifications",
+  "Máy chủ hiện chưa bật thanh toán mô phỏng phí nhận lớp.": "The server has not enabled the simulated class acceptance fee yet.",
+  "Yêu cầu này được tạo khi máy chủ chưa bật thanh toán mô phỏng phí nhận lớp, nên chưa thể thanh toán. Có thể từ chối để học viên gửi lại sau khi bật.": "This request was created before the server enabled the simulated class acceptance fee, so it cannot be paid. You can decline it so the student can send it again once it is enabled."
 }

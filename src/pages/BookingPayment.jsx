@@ -313,6 +313,12 @@ function TutorDecision({ booking, request, onAction, busy, canPay }) {
       if (result.status === "confirmed") setShowPayment(false);
     });
   }
+  const payBlockedId = `pay-blocked-${booking.id}`;
+  const payBlockedReason = canPay
+    ? null
+    : booking.transaction?.provider === "local"
+      ? "Máy chủ hiện chưa bật thanh toán mô phỏng phí nhận lớp."
+      : "Yêu cầu này được tạo khi máy chủ chưa bật thanh toán mô phỏng phí nhận lớp, nên chưa thể thanh toán. Có thể từ chối để học viên gửi lại sau khi bật.";
   return (
     <div className="tutor-decision">
       {booking.transaction.status === "failed" && (
@@ -323,6 +329,7 @@ function TutorDecision({ booking, request, onAction, busy, canPay }) {
       <div className="decision-buttons">
         <button
           disabled={busy || !canPay}
+          aria-describedby={payBlockedReason ? payBlockedId : undefined}
           onClick={() => {
             setShowPayment(true);
             setShowRejection(false);
@@ -341,6 +348,11 @@ function TutorDecision({ booking, request, onAction, busy, canPay }) {
           Từ chối yêu cầu
         </button>
       </div>
+      {payBlockedReason && (
+        <p className="booking-error" id={payBlockedId}>
+          {payBlockedReason}
+        </p>
+      )}
       {canPay && showPayment && (
         <div className="payment-simulation">
           <h4>Thanh toán giả lập phí nhận lớp</h4>
