@@ -6,17 +6,130 @@
 \subsection{Phân hệ Tương tác thời gian thực và Đánh giá}
 \label{subsec:tuongtac}
 \owner{Linh}
+\sloppy
 
 \subsubsection{Tổng quan chức năng}
-\todo[Linh]{Chat sau khi Match, đánh giá sau buổi học, báo cáo vi phạm}
+Phân hệ đảm nhiệm kênh giao tiếp trực tiếp giữa học viên và gia sư sau khi ghép đôi thành
+công, cơ chế đánh giá chất lượng giảng dạy sau buổi học và quy trình kiểm duyệt vi phạm:
+
+\begin{itemize}
+  \item \textbf{Nhắn tin thời gian thực:} lấy danh sách hội thoại kèm tin nhắn cuối và số tin
+        chưa đọc; tự động mở hội thoại khi hai bên Match hoặc tạo qua API; gửi/nhận tin nhắn
+        tức thời qua WebSocket, hiển thị trạng thái trực tuyến (\emph{online/lastActiveAt}),
+        trạng thái đang gõ (\emph{typing indicator}) và đánh dấu đã xem.
+  \item \textbf{Đánh giá 5 sao sau buổi học:} học viên xem danh sách nhận xét và điểm trung
+        bình của gia sư; chỉ được phép gửi đánh giá (1--5 sao kèm nhận xét) đối với các
+        \texttt{bookings} đã ở trạng thái \texttt{completed} và mỗi buổi học chỉ được đánh
+        giá một lần.
+  \item \textbf{Báo cáo vi phạm và khóa tài khoản:} người dùng gửi khiếu nại trực tiếp từ
+        khung chat kèm lý do và bằng chứng. Admin lọc và xử lý đơn khiếu nại
+        (\texttt{resolved} / \texttt{dismissed}), có thể khóa hoặc mở khóa tài khoản vi phạm
+        (\texttt{isBanned}) và ngắt phiên kết nối tức thì.
+\end{itemize}
+
+Bảng~\ref{tab:api_chat_review_report} tổng hợp các REST API chính của phân hệ dưới các
+tiền tố \texttt{/api/conversations}, \texttt{/api/reviews}, \texttt{/api/reports} và
+\texttt{/api/admin}.
+
+\begin{table}[H]
+\centering
+\caption{Các REST API chính của phân hệ Tương tác và Đánh giá}
+\label{tab:api_chat_review_report}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{|l|>{\ttfamily}l|l|X|}
+\hline
+\rowcolor{gray!20}\textbf{Method} & \normalfont\textbf{Đường dẫn} & \textbf{Quyền} & \textbf{Chức năng} \\ \hline
+GET  & /api/conversations          & HV, GS & Danh sách hội thoại kèm người đối thoại, tin cuối, số tin chưa đọc \\ \hline
+POST & /api/conversations          & HV, GS & Tạo hoặc lấy lại hội thoại cho cặp \texttt{(studentId, tutorId)} \\ \hline
+GET  & /api/conversations/:id/messages & Thành viên & Tải lịch sử tin nhắn (hỗ trợ phân trang \texttt{limit}, \texttt{before}) \\ \hline
+POST & /api/conversations/:id/messages & Thành viên & Gửi tin nhắn qua REST và phát \texttt{receive\_message} \\ \hline
+POST & /api/conversations/:id/read & Thành viên & Đánh dấu đã đọc các tin chưa đọc từ đối phương \\ \hline
+GET  & /api/reviews/tutor/:tutorId & Công khai & Danh sách nhận xét và điểm trung bình (\texttt{avgRating}) của gia sư \\ \hline
+GET  & /api/reviews/eligible       & HV     & Danh sách buổi học \texttt{completed} chưa được đánh giá \\ \hline
+POST & /api/reviews                & HV     & Tạo đánh giá 1--5 sao gắn với buổi học đã hoàn tất \\ \hline
+POST & /api/reports                & Đã ĐN  & Gửi khiếu nại kèm lý do và bằng chứng \\ \hline
+GET  & /api/reports                & Admin  & Xem danh sách khiếu nại (lọc theo \texttt{status}) \\ \hline
+PATCH & /api/reports/:id           & Admin  & Duyệt/bác bỏ khiếu nại, tùy chọn \texttt{banUser = true} \\ \hline
+GET  & /api/admin/users            & Admin  & Danh sách tài khoản kèm số lượt bị báo cáo \\ \hline
+PATCH & /api/admin/users/:id/ban   & Admin  & Khóa hoặc mở khóa tài khoản (\texttt{isBanned}) \\ \hline
+\end{tabularx}
+\end{table}
 
 \subsubsection{Biểu đồ lớp module Chat / Review / Report}
-\todo[Linh]{Giải thích các lớp chính và quan hệ}
+Hình~\ref{fig:class_chat} trình bày biểu đồ lớp của phân hệ gồm năm lớp nghiệp vụ chính và
+liên kết với lớp \texttt{Booking} từ phân hệ Đặt lịch:
+
+\begin{itemize}
+  \item \textbf{\texttt{User}} là thực thể trung tâm: tham gia nhiều \texttt{Conversation}
+        (với vai trò học viên hoặc gia sư), gửi nhiều \texttt{Message}, viết/nhận nhiều
+        \texttt{Review} và gửi/bị gửi nhiều \texttt{Report}. Cờ \texttt{isBanned} dùng để
+        chặn truy cập toàn hệ thống khi bị Admin khóa.
+  \item \textbf{\texttt{Conversation}} và \textbf{\texttt{Message}} có quan hệ hợp thành
+        (composition \texttt{1 -- *}): mỗi tin nhắn thuộc đúng một hội thoại và bị xóa theo
+        hội thoại khi dọn dữ liệu (\texttt{ON DELETE CASCADE}).
+  \item \textbf{\texttt{Review}} gắn kết tối đa một lần với một \texttt{Booking}
+        (\texttt{1 -- 0..1}) đã hoàn tất, bảo đảm đánh giá phản ánh trải nghiệm học thực tế.
+  \item \textbf{\texttt{Report}} lưu hai quan hệ phân biệt tới \texttt{User}: người tố cáo
+        (\texttt{reporterId}) và người bị báo cáo (\texttt{reportedUserId}), cùng trạng thái
+        xử lý và mã Admin giải quyết (\texttt{resolvedBy}).
+\end{itemize}
 
 \hinh[0.95]{chuong2/linh_class_chat_review.png}{Biểu đồ lớp module Chat, Review và Report}{fig:class_chat}
 
-\subsubsection{Cơ chế kết nối WebSocket}
-\todo[Linh]{Thiết lập kết nối, phòng chat theo Match, gửi/nhận tin nhắn tức thời, lưu tin nhắn}
+\subsubsection{Cơ chế kết nối WebSocket và tin nhắn thời gian thực}
+Hệ thống sử dụng Socket.IO chạy chung cổng HTTP với Express (\texttt{server/src/chat.js}).
+Khi client kết nối, hai lớp middleware chạy tuần tự trước khi hoàn tất bắt tay:
+\begin{enumerate}
+  \item \textbf{\texttt{socketAuth}:} xác thực Firebase ID token (hoặc \texttt{userId} trong
+        chế độ dev/test) và kiểm tra \texttt{user.isBanned}. Nếu tài khoản bị khóa, kết nối
+        bị từ chối ngay.
+  \item \textbf{\texttt{joinRooms}:} đưa socket vào phòng riêng \texttt{user:<userId>} và
+        toàn bộ phòng hội thoại \texttt{conversation:<id>} mà người dùng tham gia, nhờ đó
+        không bị sót tin khi kết nối lại.
+\end{enumerate}
 
-\subsubsection{Quy trình Admin xử lý khiếu nại và khóa tài khoản}
-\todo[Linh]{Người dùng gửi Report -> Admin xem xét -> cảnh cáo / khóa tài khoản}
+Để theo dõi trạng thái trực tuyến chính xác khi một người mở nhiều tab trình duyệt, module
+\texttt{presence.js} đếm số socket đang mở theo từng \texttt{userId}: chỉ phát sự kiện
+\texttt{presence} (\texttt{isOnline: true}) khi bộ đếm tăng từ 0 lên 1, và chỉ cập nhật
+\texttt{lastActiveAt} kèm \texttt{isOnline: false} ở sự kiện \texttt{disconnecting} khi bộ
+đếm về 0.
+
+Ở phía client (\texttt{src/pages/Messages/useChat.js}), tin nhắn gửi đi được áp dụng cơ chế
+\emph{hiển thị lạc quan} (optimistic UI) với mã tạm \texttt{clientId} và trạng thái
+\texttt{sending}. Client gọi \texttt{socket.timeout(10000).emit('send\_message', ..., ack)}:
+server kiểm tra quyền thành viên, trạng thái \texttt{active} của hội thoại và độ dài nội dung
+(tối đa 2000 ký tự), lưu vào PostgreSQL trong một transaction cập nhật đồng thời
+\texttt{Conversation.updatedAt}, phát \texttt{receive\_message} tới phòng chat và trả ACK
+\texttt{\{ok: true, message\}} để client thay thế tin nhắn tạm. Nếu quá 10 giây không nhận
+ACK hoặc server trả lỗi, tin chuyển sang trạng thái \texttt{failed} cho phép người dùng bấm
+gửi lại. Ngoài ra, bộ gõ tiếng Việt được xử lý qua \texttt{e.nativeEvent.isComposing} để
+phím Enter khi đang bỏ dấu không gửi nhầm tin nhắn dở dang.
+
+\subsubsection{Cơ chế đánh giá và quy trình Admin xử lý khiếu nại, khóa tài khoản}
+\paragraph{Kiểm soát điều kiện đánh giá.} Khi gọi \texttt{POST /api/reviews}, backend
+kiểm tra người gửi phải có vai trò \texttt{student}, điểm \texttt{rating} là số nguyên từ
+1 đến 5 và kiểm tra bản ghi \texttt{Booking} tương ứng thuộc về học viên đó ở trạng thái
+\texttt{completed}. Nếu buổi học chưa hoàn tất hoặc đã có \texttt{Review} gắn với
+\texttt{bookingId} này, API từ chối với mã HTTP 409. Giao diện chỉ hiển thị nút
+\emph{Đánh giá} khi tồn tại buổi học hợp lệ từ API \texttt{GET /api/reviews/eligible}.
+
+\paragraph{Quy trình xử lý khiếu nại và khóa tài khoản.} Khi phát hiện hành vi vi phạm từ
+khung chat, người dùng mở hộp thoại báo cáo và gửi \texttt{POST /api/reports} (lý do và
+bằng chứng tùy chọn); hệ thống lưu bản ghi với trạng thái \texttt{pending}. Tại trang
+quản trị \texttt{/admin/reports}, middleware \texttt{requireAdmin} chỉ cho phép tài khoản có
+vai trò \texttt{admin} truy cập. Admin lọc danh sách khiếu nại theo trạng thái, xem bằng
+chứng và chọn:
+\begin{enumerate}
+  \item \textbf{Bác bỏ (\texttt{dismissed}):} lưu ghi chú Admin và đóng đơn khiếu nại.
+  \item \textbf{Xử lý (\texttt{resolved}):} ghi nhận kết quả; nếu chọn kèm \emph{Cấm tài
+        khoản} (\texttt{banUser: true}) hoặc thao tác trực tiếp qua
+        \texttt{PATCH /api/admin/users/:id/ban}, backend cập nhật \texttt{users.isBanned = true}
+        và cập nhật đơn khiếu nại trong cùng một DB transaction (chặn tự khóa chính mình
+        hoặc khóa tài khoản Admin khác).
+\end{enumerate}
+Ngay sau khi khóa, server phát sự kiện \texttt{account\_banned} vào phòng riêng
+\texttt{user:<reportedUserId>} và gọi \texttt{disconnectSockets(true)} để ngắt toàn bộ kết
+nối Socket.IO hiện hành của tài khoản đó. Mọi yêu cầu REST hoặc Socket.IO sau đó đều bị
+hàm \texttt{resolveUser} trong \texttt{server/src/auth.js} chặn lại với mã lỗi HTTP 403.
+\fussy

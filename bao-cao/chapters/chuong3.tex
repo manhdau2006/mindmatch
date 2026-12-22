@@ -9,7 +9,9 @@
 
 \section{Giao diện người dùng và các luồng hoạt động thực tế}
 \label{sec:giaodien}
-\todo[Linh]{1--2 câu giới thiệu: các ảnh được sắp theo đúng trình tự trải nghiệm người dùng}
+Các ảnh chụp màn hình dưới đây được trình bày theo đúng trình tự trải nghiệm của người dùng
+trên hệ thống MindMatch, từ đăng ký tài khoản, quẹt thẻ ghép đôi, thiết lập lịch học,
+đặt lịch và thanh toán phí nhận lớp đến tương tác thời gian thực và quản trị hệ thống.
 
 % ---------------------------------------------------------------------
 \subsection{Đăng ký tài khoản và duyệt KYC}
@@ -123,22 +125,58 @@ thử), tổng phí nhận lớp đã thu, và đổi mức phí cho các yêu c
 % ---------------------------------------------------------------------
 \subsection{Chat thời gian thực và đánh giá}
 \owner{Linh}
+\sloppy
+Giao diện nhắn tin và báo cáo nằm tại trang \texttt{/messages} (\texttt{Messages.jsx} và
+\texttt{ReportModal.jsx}); chức năng đánh giá gia sư tích hợp đồng bộ tại header khung chat
+và trên thẻ buổi học đã hoàn tất (\texttt{completed}) ở trang \texttt{/bookings} thông qua
+\texttt{ReviewModal.jsx} và \texttt{TutorReviewsPanel.jsx}.
+
 \hinh[0.8]{chuong3/linh_chat.png}{Khung chat thời gian thực (WebSocket)}{fig:ui_chat}
-\textbf{Chức năng:} \todo[Linh]{} \quad \textbf{Sự kiện socket / API:} \texttt{\todo{}}
+\textbf{Chức năng:} hiển thị danh sách cuộc trò chuyện bên trái (ảnh đại diện, chấm trạng thái
+trực tuyến, tin nhắn cuối, thời gian và số tin chưa đọc) và khung chat chi tiết bên phải.
+Hỗ trợ gửi/nhận tin nhắn tức thời, hiển thị hiệu ứng đang gõ, dấu hiệu \emph{Đã xem},
+gửi lại khi mất mạng và mở hộp thoại \emph{Báo cáo} người đối thoại trực tiếp từ thanh
+tiêu đề.\\
+\textbf{Sự kiện socket / API:} \texttt{GET /api/conversations},
+\texttt{GET/POST /api/conversations/:id/messages}, \texttt{POST /api/reports}; sự kiện
+Socket.IO \texttt{send\_message}, \texttt{receive\_message}, \texttt{mark\_read},
+\texttt{messages\_read}, \texttt{typing}, \texttt{presence}.
 
 \hinh[0.8]{chuong3/linh_review.png}{Màn hình đánh giá 5 sao}{fig:ui_review}
-\textbf{Chức năng:} \todo[Linh]{} \quad \textbf{API:} \texttt{\todo{}}
+\textbf{Chức năng:} cho phép học viên chọn mức hài lòng từ 1 đến 5 sao, nhập nhận xét (tối đa
+1000 ký tự) cho buổi học đã ở trạng thái \emph{Hoàn tất} (\texttt{completed}) và xem lại
+danh sách đánh giá kèm điểm trung bình của gia sư.\\
+\textbf{API:} \texttt{GET /api/reviews/eligible}, \texttt{POST /api/reviews},
+\texttt{GET /api/reviews/tutor/:tutorId}.
+\fussy
 
 % ---------------------------------------------------------------------
 \subsection{Dashboard quản trị}
 \owner{Linh / Nguyên}
-\hinh[0.9]{chuong3/admin_dashboard.png}{Dashboard quản trị của Admin}{fig:ui_admin}
-\textbf{Chức năng:} \todo[Linh / Nguyên]{} \quad \textbf{API:} \texttt{\todo{}}
+\sloppy
+\hinh[0.9]{chuong3/admin_dashboard.png}{Giao diện quản trị tiếp nhận khiếu nại và quản lý khóa tài khoản}{fig:ui_admin}
+\textbf{Chức năng:} tại trang \texttt{/admin/reports} (\texttt{AdminReports.jsx}), Admin lọc
+các đơn khiếu nại theo trạng thái (\emph{Chờ xử lý}, \emph{Đã xử lý}, \emph{Đã bác bỏ}),
+xem lý do và bằng chứng đính kèm, nhập ghi chú và chọn \emph{Bác bỏ}, \emph{Đánh dấu đã xử lý}
+hoặc \emph{Xử lý \& Cấm tài khoản}. Tab \emph{Tài khoản} cho phép tìm kiếm người dùng theo tên
+hoặc email, theo dõi số lượt bị báo cáo và thực hiện khóa/mở khóa tài khoản trực tiếp.
+\todo[Nguyên]{Bổ sung mô tả màn hình /admin/tutors nếu gộp ảnh duyệt hồ sơ gia sư}\\
+\textbf{API:} \texttt{GET /api/reports}, \texttt{PATCH /api/reports/:id},
+\texttt{GET /api/admin/users}, \texttt{PATCH /api/admin/users/:id/ban}.
+\fussy
 
 % =====================================================================
 \section{Kiểm thử các kịch bản nghiệp vụ}
 \label{sec:kiemthu}
-\todo[Linh]{Môi trường kiểm thử, phương pháp (thủ công / Postman / unit test...)}
+Quá trình kiểm thử kết hợp hai lớp: kiểm thử tự động và kiểm thử thủ công trên trình duyệt.
+Ở backend, nhóm sử dụng bộ chạy \texttt{node:test} kiểm thử trực tiếp trên PostgreSQL thật và
+Socket.IO (\texttt{server/test/*.test.js}, gồm \texttt{matching.test.js},
+\texttt{booking.test.js}, \texttt{recurring.test.js}, \texttt{provision.test.js} và
+\texttt{reviews-reports.test.js}). Ở frontend, các luồng bảo vệ định tuyến, chuyển tài khoản
+và quyền Firestore được kiểm thử bằng React Test Renderer cùng Vite SSR và Firebase Emulator
+(\texttt{test/*.test.js}), kết hợp chạy thử nghiệm đầu--cuối bằng giao diện web với các vai
+trò học viên, gia sư và Admin. Bảng~\ref{tab:testcases} tổng hợp các kịch bản kiểm thử tiêu
+biểu.
 
 {\small
 \renewcommand{\arraystretch}{1.3}
@@ -167,8 +205,14 @@ TC06 & Gia sư trả phí nhận lớp thành công
 TC07 & Thanh toán thất bại rồi thử lại
      & \texttt{pay-acceptance} \{outcome: failure\}, sau đó thử lại với attemptId mới và success
      & Lần đầu: giữ \texttt{pending\_tutor}, giao dịch \texttt{failed}; lần sau: \texttt{confirmed} & Đạt \\ \hline
-TC08 & Chat khi chưa Match                 & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
-TC09 & Đánh giá khi buổi học chưa hoàn thành & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
-TC10 & Admin khóa tài khoản bị báo cáo     & \todo[Linh]{} & \todo[Linh]{} & \todo{} \\ \hline
+TC08 & Chat khi chưa Match
+     & Học viên gửi \texttt{POST /api/conversations/:id/messages} hoặc phát \texttt{send\_message} vào phòng chat không chứa mình
+     & REST trả HTTP 403; Socket trả ACK \texttt{\{ok: false\}} ``Bạn không thuộc cuộc trò chuyện này'' & Đạt \\ \hline
+TC09 & Đánh giá khi buổi học chưa hoàn thành
+     & Gửi \texttt{POST /api/reviews} cho booking ở trạng thái \texttt{confirmed}, sau đó gửi cho booking \texttt{completed} và thử gửi lặp lần thứ hai (\texttt{reviews-reports.test.js})
+     & Booking chưa \texttt{completed} bị từ chối với HTTP 409; booking \texttt{completed} tạo đánh giá thành công (201), điểm trung bình cập nhật; gửi lặp trả 409 & Đạt \\ \hline
+TC10 & Admin khóa tài khoản bị báo cáo
+     & Học viên gửi \texttt{POST /api/reports}; Admin gọi \texttt{PATCH /api/reports/:id} với \texttt{banUser: true}; tài khoản bị khóa gọi lại API và thử mở khóa lại
+     & Đơn chuyển \texttt{resolved}, \texttt{isBanned = true}; socket nhận \texttt{account\_banned} và bị ngắt kết nối; request tiếp theo nhận HTTP 403; mở khóa cho phép truy cập lại & Đạt \\ \hline
 \end{longtable}
 }

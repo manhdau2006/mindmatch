@@ -1,0 +1,137 @@
+% Hình – Biểu đồ lớp module Chat, Review và Report (Linh)
+\documentclass[border=10pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{Latin Modern Mono}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.multipart,calc}
+\begin{document}
+\begin{tikzpicture}[
+  cls/.style={
+    rectangle split,
+    rectangle split parts=3,
+    draw=#1!65!black,
+    thick,
+    rectangle split part fill={#1!18, white, white},
+    font=\scriptsize,
+    align=left,
+    text width=44mm,
+    inner sep=3pt
+  },
+  assoc/.style={draw=black!75, thick},
+  dir/.style={-{Stealth[length=2.4mm]}, draw=black!75, thick},
+  comp/.style={{Diamond[length=3.2mm,width=2mm,fill=black!75]}-, draw=black!75, thick},
+  lbl/.style={font=\tiny, fill=white, inner sep=1.5pt}
+]
+
+% Lớp trung tâm: User
+\node[cls=blue] (user) {%
+  \centering\textbf{User}%
+  \nodepart{two}\ttfamily
+  - id: Int\\
+  - name: String\\
+  - email: String\\
+  - role: Role\\
+  - isBanned: Boolean\\
+  - lastActiveAt: DateTime?%
+  \nodepart{three}\ttfamily
+  + isOnline(): Boolean\\
+  + touchLastActive(): void%
+};
+
+% Conversation (trên trái)
+\node[cls=teal, above left=10mm and 28mm of user] (conv) {%
+  \centering\textbf{Conversation}%
+  \nodepart{two}\ttfamily
+  - id: Int\\
+  - studentId: Int\\
+  - tutorId: Int\\
+  - status: ConversationStatus\\
+  - updatedAt: DateTime%
+  \nodepart{three}\ttfamily
+  + createConversation()\\
+  + closeConversation()%
+};
+
+% Message (dưới trái)
+\node[cls=teal, below=18mm of conv] (msg) {%
+  \centering\textbf{Message}%
+  \nodepart{two}\ttfamily
+  - id: Int\\
+  - conversationId: Int\\
+  - senderId: Int\\
+  - content: String\\
+  - messageType: MessageType\\
+  - isRead: Boolean\\
+  - createdAt: DateTime%
+  \nodepart{three}\ttfamily
+  + createMessage()\\
+  + markAsRead()%
+};
+
+% Review (trên phải)
+\node[cls=yellow!75!orange, above right=10mm and 28mm of user] (rev) {%
+  \centering\textbf{Review}%
+  \nodepart{two}\ttfamily
+  - id: Int\\
+  - bookingId: String?\\
+  - studentId: Int\\
+  - tutorId: Int\\
+  - rating: Int (1..5)\\
+  - comment: String?\\
+  - createdAt: DateTime%
+  \nodepart{three}\ttfamily
+  + createReview()\\
+  + getByTutor(tutorId)%
+};
+
+% Booking (bên trên Review, liên kết nghiệp vụ)
+\node[cls=orange, above=12mm of rev] (book) {%
+  \centering\textbf{Booking} {\normalfont\tiny(Đặt lịch)}%
+  \nodepart{two}\ttfamily
+  - id: String (UUID)\\
+  - matchId: Int\\
+  - status: BookingStatus%
+  \nodepart{three}\ttfamily
+  + isCompleted(): Boolean%
+};
+
+% Report (dưới phải)
+\node[cls=red, below=18mm of rev] (rep) {%
+  \centering\textbf{Report}%
+  \nodepart{two}\ttfamily
+  - id: Int\\
+  - reporterId: Int\\
+  - reportedUserId: Int\\
+  - reason: String\\
+  - evidence: String?\\
+  - status: ReportStatus\\
+  - adminNote: String?\\
+  - resolvedBy: Int?%
+  \nodepart{three}\ttfamily
+  + submitReport()\\
+  + resolveReport(banUser)%
+};
+
+% Quan hệ Conversation - Message (Composition 1 -- *)
+\draw[comp] (conv.south) -- node[lbl,pos=0.18,right]{1} node[lbl,pos=0.82,right]{*} (msg.north);
+
+% Quan hệ User - Conversation
+\draw[assoc] ($(user.west)+(0,8mm)$) -- node[lbl,pos=0.18,above]{2 (HV, GS)} node[lbl,pos=0.85,above]{*} (conv.east);
+
+% Quan hệ User - Message
+\draw[dir] ($(user.west)+(0,-8mm)$) -- node[lbl,pos=0.15,above]{1} node[lbl,pos=0.85,above]{*} (msg.east);
+
+% Quan hệ User - Review (viết / nhận)
+\draw[dir] ($(user.east)+(0,10mm)$) to[bend left=12] node[lbl,pos=0.15,above]{1} node[lbl,pos=0.5,above]{viết} node[lbl,pos=0.85,above]{*} ($(rev.west)+(0,4mm)$);
+\draw[dir] ($(user.east)+(0,2mm)$) to[bend right=12] node[lbl,pos=0.15,below]{1} node[lbl,pos=0.5,below]{nhận} node[lbl,pos=0.85,below]{*} ($(rev.west)+(0,-6mm)$);
+
+% Quan hệ Booking - Review (1 -- 0..1)
+\draw[assoc] (book.south) -- node[lbl,pos=0.22,right]{1} node[lbl,pos=0.78,right]{0..1} (rev.north);
+
+% Quan hệ User - Report (gửi / bị báo cáo)
+\draw[dir] ($(user.east)+(0,-4mm)$) to[bend left=12] node[lbl,pos=0.15,above]{1} node[lbl,pos=0.5,above]{gửi} node[lbl,pos=0.85,above]{*} ($(rep.west)+(0,8mm)$);
+\draw[dir] ($(user.east)+(0,-12mm)$) to[bend right=12] node[lbl,pos=0.15,below]{1} node[lbl,pos=0.5,below]{bị báo cáo} node[lbl,pos=0.85,below]{*} ($(rep.west)+(0,-4mm)$);
+
+\end{tikzpicture}
+\end{document}

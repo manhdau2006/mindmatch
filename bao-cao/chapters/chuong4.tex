@@ -5,10 +5,17 @@
 \chapter{Kết luận và hướng phát triển}
 \label{chap:ketluan}
 \owner{Linh}
+\sloppy
 
 \section{Kết quả đạt được}
 \label{sec:ketqua}
-\todo[Linh]{Đối chiếu với mục tiêu ở mục \ref{sec:muctieu}}
+Sau thời gian phân tích, thiết kế và triển khai, nhóm đã xây dựng hoàn chỉnh nền tảng
+MindMatch chạy thông suốt trên mô hình ba tầng (React/Vite -- Node.js/Express/Socket.IO --
+PostgreSQL/Prisma kết hợp Firebase Authentication và Firestore). Các luồng nghiệp vụ chính
+từ đăng ký tài khoản, duyệt hồ sơ gia sư, quẹt thẻ ghép đôi, thiết lập lịch rảnh, đặt lịch
+định kỳ kèm phí nhận lớp đến tương tác thời gian thực, đánh giá và xử lý vi phạm đều đã hoạt
+động ổn định và có bộ kiểm thử tự động đi kèm. Bảng~\ref{tab:doichieu} đối chiếu kết quả
+đạt được với bảy mục tiêu đề ra ở mục~\ref{sec:muctieu}.
 
 \begin{table}[H]
 \centering
@@ -18,20 +25,58 @@
 \begin{tabularx}{\linewidth}{|c|X|c|X|}
 \hline
 \rowcolor{gray!20}\textbf{STT} & \textbf{Mục tiêu / Tính năng} & \textbf{Mức độ} & \textbf{Ghi chú} \\ \hline
-1 & \todo[Linh]{} & \todo[Linh]{} & \todo[Linh]{} \\ \hline
-2 & \todo[Linh]{} & \todo[Linh]{} & \todo[Linh]{} \\ \hline
-3 & \todo[Linh]{} & \todo[Linh]{} & \todo[Linh]{} \\ \hline
+1 & \textbf{MT1:} Đăng ký, đăng nhập Firebase Auth, xác minh email và phân quyền 3 vai trò
+  & Đạt & Đồng bộ tự động sang PostgreSQL qua \texttt{firebaseUid}; tách quyền \texttt{student}, \texttt{tutor}, \texttt{admin}. \\ \hline
+2 & \textbf{MT2:} Quản lý hồ sơ, nguyện vọng và quy trình Admin duyệt gia sư (KYC)
+  & Đạt & Gia sư chỉ được cấp quyền \texttt{tutor} khi hồ sơ được một Admin khác duyệt tại \texttt{/admin/tutors}. \\ \hline
+3 & \textbf{MT3:} Gợi ý và ghép đôi gia sư bằng quẹt thẻ theo điểm trọng số
+  & Đạt & Hỗ trợ Like/Pass/Super Like, tính điểm 5 tiêu chí, tự mở phòng chat và quản lý mục tiêu học viên. \\ \hline
+4 & \textbf{MT4:} Gia sư thiết lập lịch rảnh hằng tuần và chống trùng lịch
+  & Đạt & Chặn chỉnh sửa lịch làm xung đột với lớp đã giữ chỗ hoặc xác nhận; hiển thị lịch tuần trực quan. \\ \hline
+5 & \textbf{MT5:} Đặt lịch lớp định kỳ, giữ chỗ và trả phí nhận lớp
+  & Đạt & Khóa đồng thời bằng \texttt{SELECT ... FOR UPDATE}, tự hết hạn sau 24 giờ, thanh toán mô phỏng idempotent. \\ \hline
+6 & \textbf{MT6:} Chat thời gian thực, đánh giá 5 sao và báo cáo vi phạm / khóa tài khoản
+  & Đạt & Socket.IO hỗ trợ online/typing/đã xem; chỉ cho đánh giá khi booking \texttt{completed}; Admin xử lý đơn và khóa tài khoản tức thì. \\ \hline
+7 & \textbf{MT7:} Bộ kiểm thử tự động cho các luồng nghiệp vụ quan trọng
+  & Đạt & Gồm kiểm thử backend (\texttt{node:test} với PostgreSQL), Firestore rules và kiểm thử giao diện frontend. \\ \hline
 \end{tabularx}
 \end{table}
 
 \section{Hạn chế còn tồn tại}
 \label{sec:hanche}
-\todo[Linh]{VD: chưa có phòng học video call trên web, gợi ý gia sư chưa dùng AI chuyên sâu...}
+Bên cạnh các kết quả đạt được, hệ thống vẫn còn một số hạn chế nhất định do giới hạn thời
+gian và phạm vi đồ án:
+\begin{itemize}
+  \item \textbf{Thanh toán và đối soát thực tế:} luồng thu phí nhận lớp hiện vận hành ở chế độ
+        mô phỏng cục bộ (\texttt{PAYMENT\_MODE=local}); chưa tích hợp thanh toán trực tuyến
+        thật qua VNPAY/MoMo hoặc Stripe production và chưa tự động hóa đối soát học phí giữa
+        học viên và gia sư.
+  \item \textbf{Chưa tích hợp phòng học trực tuyến và đa phương tiện:} nền tảng mới dừng ở
+        mức kết nối, đặt lịch và nhắn tin văn bản; các buổi học trực tuyến vẫn cần dùng ứng
+        dụng bên thứ ba (Zoom, Google Meet) và tính năng chat chưa hỗ trợ gửi tệp đính kèm
+        hay hình ảnh.
+  \item \textbf{Gợi ý dựa trên luật cứng:} thuật toán gợi ý hiện chấm điểm theo trọng số
+        cấu hình sẵn, chưa khai thác lịch sử học tập hay mô hình học máy để cá nhân hóa sâu
+        hơn.
+  \item \textbf{Độ phủ kiểm thử giao diện còn hạn chế:} kiểm thử tự động tập trung nhiều ở
+        tầng API/database và ranh giới xác thực, chưa có bộ kiểm thử trình duyệt E2E (như
+        Playwright/Cypress) cho toàn bộ thao tác người dùng.
+\end{itemize}
 
 \section{Hướng phát triển}
 \label{sec:huongphattrien}
+Trong các giai đoạn tiếp theo, nhóm dự kiến mở rộng hệ thống theo các hướng sau:
 \begin{itemize}
-  \item \todo[Linh]{Tích hợp WebRTC dạy học trực tuyến}
-  \item \todo[Linh]{Nhắc lịch tự động qua email / push notification}
-  \item \todo[Linh]{Mở rộng ứng dụng mobile}
+  \item \textbf{Tích hợp cổng thanh toán thật và chuyển trạng thái buổi học:} hoàn thiện tích
+        hợp VNPAY/MoMo hoặc Stripe Checkout cho phí nhận lớp và bổ sung luồng xác nhận hoàn
+        tất buổi học tự động sau lịch học.
+  \item \textbf{Phòng học trực tuyến và chia sẻ tài liệu:} tích hợp WebRTC để học và dạy
+        ngay trên nền tảng, đồng thời cho phép gửi hình ảnh, tài liệu bài giảng trực tiếp trong
+        khung chat.
+  \item \textbf{Thông báo đẩy đa kênh:} kết hợp email và Firebase Cloud Messaging (FCM) để
+        nhắc lịch học định kỳ, thông báo khi có tin nhắn mới hoặc khi yêu cầu sắp hết hạn.
+  \item \textbf{Cải tiến thuật toán gợi ý và ứng dụng di động:} bổ sung gợi ý dựa trên điểm
+        đánh giá thực tế từ bảng \texttt{reviews} và đóng gói giao diện responsive thành ứng
+        dụng di động (qua Capacitor hoặc React Native) dùng chung backend hiện tại.
 \end{itemize}
+\fussy

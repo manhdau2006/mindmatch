@@ -1,29 +1,66 @@
 % =====================================================================
 %  MÔ TẢ BẢNG CSDL – Phụ trách: Linh
-%  Mỗi dòng: tên\_trường & kiểu & PK/FK & ràng buộc & mô tả \\ \hline
-%  (dấu _ trong tên trường phải viết là \_ , VD: user\_id)
+%  Nguồn: server/prisma/schema.prisma và các migration
+%    20261108091045_init_chat, 20261221000000_add_reviews_reports
 % =====================================================================
+\sloppy
 
-\subsubsection{Bảng \texttt{Messages}}
-\todo[Linh]{1--2 câu mô tả vai trò bảng Messages}
+\subsubsection{Bảng \texttt{conversations}}
+Bảng lưu phòng hội thoại trực tiếp giữa một học viên và một gia sư đã ghép đôi. Cặp
+(\texttt{studentId}, \texttt{tutorId}) là duy nhất nhằm bảo đảm mỗi cặp học viên -- gia
+sư chỉ có tối đa một phòng chat xuyên suốt quá trình tương tác.
 
-\begin{bangcsdl}{Messages}{\todo[Linh]{mô tả ngắn}}{tab:db_messages}
-id & \todo[Linh]{} & PK & NOT NULL & \todo[Linh]{} \\ \hline
-\todo[Linh]{} & \todo[Linh]{} & & & \todo[Linh]{} \\ \hline
+\begin{bangcsdl}{conversations}{Hội thoại giữa học viên và gia sư}{tab:db_conversations}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã cuộc trò chuyện \\ \hline
+studentId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id) & Học viên tham gia \\ \hline
+tutorId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), index & Gia sư tham gia \\ \hline
+status & ConversationStatus & & NOT NULL, mặc định \texttt{active} & \texttt{active} hoặc \texttt{closed} \\ \hline
+createdAt & TIMESTAMP & & NOT NULL & Thời điểm tạo hội thoại \\ \hline
+updatedAt & TIMESTAMP & & NOT NULL & Thời điểm có tin nhắn mới nhất \\ \hline
 \end{bangcsdl}
 
-\subsubsection{Bảng \texttt{Reviews}}
-\todo[Linh]{1--2 câu mô tả vai trò bảng Reviews}
+\subsubsection{Bảng \texttt{messages}}
+Bảng lưu toàn bộ tin nhắn thuộc từng cuộc trò chuyện trong \texttt{conversations}, kèm
+trạng thái đã đọc để hiển thị số tin chưa đọc và dấu hiệu ``Đã xem'' theo thời gian thực.
 
-\begin{bangcsdl}{Reviews}{\todo[Linh]{mô tả ngắn}}{tab:db_reviews}
-id & \todo[Linh]{} & PK & NOT NULL & \todo[Linh]{} \\ \hline
-\todo[Linh]{} & \todo[Linh]{} & & & \todo[Linh]{} \\ \hline
+\begin{bangcsdl}{messages}{Tin nhắn trong cuộc trò chuyện}{tab:db_messages}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã tin nhắn \\ \hline
+conversationId & INTEGER & FK & NOT NULL, $\rightarrow$ conversations(id), ON DELETE CASCADE & Hội thoại chứa tin nhắn \\ \hline
+senderId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id) & Người gửi tin nhắn \\ \hline
+content & TEXT & & NOT NULL, 1--2000 ký tự & Nội dung tin nhắn \\ \hline
+messageType & MessageType & & NOT NULL, mặc định \texttt{text} & \texttt{text}, \texttt{image} hoặc \texttt{system} \\ \hline
+isRead & BOOLEAN & & NOT NULL, mặc định \texttt{false} & Trạng thái người nhận đã đọc \\ \hline
+createdAt & TIMESTAMP & & NOT NULL & Thời điểm gửi tin nhắn \\ \hline
 \end{bangcsdl}
 
-\subsubsection{Bảng \texttt{Reports}}
-\todo[Linh]{1--2 câu mô tả vai trò bảng Reports}
+\subsubsection{Bảng \texttt{reviews}}
+Bảng lưu đánh giá 1--5 sao và nhận xét của học viên dành cho gia sư. Mỗi buổi học ở trạng
+thái hoàn tất (\texttt{completed}) trong \texttt{bookings} chỉ được đánh giá tối đa một lần
+nhờ ràng buộc duy nhất trên \texttt{bookingId}.
 
-\begin{bangcsdl}{Reports}{\todo[Linh]{mô tả ngắn}}{tab:db_reports}
-id & \todo[Linh]{} & PK & NOT NULL & \todo[Linh]{} \\ \hline
-\todo[Linh]{} & \todo[Linh]{} & & & \todo[Linh]{} \\ \hline
+\begin{bangcsdl}{reviews}{Đánh giá gia sư sau buổi học hoàn tất}{tab:db_reviews}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã đánh giá \\ \hline
+bookingId & TEXT (UUID) & FK & NULL, UNIQUE, $\rightarrow$ bookings(id), ON DELETE SET NULL & Buổi học đã hoàn tất được đánh giá \\ \hline
+studentId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id) & Học viên viết đánh giá \\ \hline
+tutorId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), index & Gia sư nhận đánh giá \\ \hline
+rating & INTEGER & & NOT NULL, nguyên 1..5 & Số sao đánh giá (1--5) \\ \hline
+comment & TEXT & & NULL, $\leq$ 1000 ký tự & Nhận xét chi tiết về buổi học \\ \hline
+createdAt & TIMESTAMP & & NOT NULL & Thời điểm gửi đánh giá \\ \hline
 \end{bangcsdl}
+
+\subsubsection{Bảng \texttt{reports}}
+Bảng lưu các đơn khiếu nại vi phạm do người dùng gửi lên hệ thống cùng trạng thái và kết quả
+xử lý của quản trị viên.
+
+\begin{bangcsdl}{reports}{Khiếu nại vi phạm và kết quả xử lý}{tab:db_reports}
+id & INTEGER & PK & NOT NULL, tự tăng & Mã khiếu nại \\ \hline
+reporterId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id) & Người gửi khiếu nại \\ \hline
+reportedUserId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id), index & Người dùng bị báo cáo \\ \hline
+reason & TEXT & & NOT NULL, 3--500 ký tự & Lý do khiếu nại \\ \hline
+evidence & TEXT & & NULL, $\leq$ 2000 ký tự & Bằng chứng hoặc trích dẫn \\ \hline
+status & ReportStatus & & NOT NULL, mặc định \texttt{pending} & \texttt{pending}, \texttt{resolved} hoặc \texttt{dismissed} \\ \hline
+adminNote & TEXT & & NULL, $\leq$ 500 ký tự & Ghi chú xử lý của Admin \\ \hline
+resolvedBy & INTEGER & & NULL & ID Admin xử lý đơn \\ \hline
+createdAt, updatedAt & TIMESTAMP & & NOT NULL & Thời điểm tạo và cập nhật \\ \hline
+\end{bangcsdl}
+\fussy
