@@ -9,6 +9,7 @@ import { useAuth } from './AuthContext';
 
 const Context = createContext(null);
 export const usePreferences = () => useContext(Context);
+const appearanceEnabled = false;
 const notices = {
   messages: ['Bạn có tin nhắn mới', 'You have a new message'],
   matches: ['Bạn có kết nối mới', 'You have a new match'],
@@ -39,6 +40,10 @@ function AccountPreferences({ uid, children }) {
 
   useLayoutEffect(() => {
     document.documentElement.lang = preferences.language;
+    if (!appearanceEnabled) {
+      document.documentElement.dataset.theme = 'light';
+      return;
+    }
     const system = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       document.documentElement.dataset.theme = preferences.appearance === 'system'

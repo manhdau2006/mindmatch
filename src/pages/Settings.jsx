@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { Link } from 'react-router-dom';
-import { Bell, BookOpen, ChevronDown, ChevronRight, Eye, Info, KeyRound, Languages, Palette, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Bell, BookOpen, ChevronDown, ChevronRight, Eye, Info, KeyRound, Languages, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { usePreferences } from '../context/PreferencesContext';
 import { version } from '../../package.json';
 import AccountLayout, { AccountNotice } from '../components/AccountLayout';
@@ -133,11 +133,6 @@ export default function Settings() {
             </details>
             <label className="settings-row"><Eye />Hiển thị trạng thái trực tuyến
               <input type="checkbox" role="switch" checked={preferences.showOnline} onChange={e => update('showOnline', e.target.checked)} />
-            </label>
-            <label className="settings-row"><Palette />Giao diện
-              <select value={preferences.appearance} onChange={e => update('appearance', e.target.value)}>
-                <option value="light">Chế độ sáng</option><option value="dark">Chế độ tối</option><option value="system">Hệ thống</option>
-              </select>
             </label>
           </fieldset>
           {failed ? <AccountNotice error>Không thể tải tùy chọn. <button onClick={retry}>Thử lại</button></AccountNotice>
