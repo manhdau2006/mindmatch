@@ -472,6 +472,28 @@ test("Weekly availability, historical transactions and shared chat regressions",
         outcome: "success", attemptId: randomUUID(),
       })).status, 403);
     });
+
+    const tokenLocal = `http://127.0.0.1:${port + 3}`;
+    await startServer(port + 3, {
+      AUTH_MODE: "token", PAYMENT_MODE: "local", NODE_ENV: "test", TEST_UID: marker,
+    });
+    await t.test("token login keeps simulated acceptance fee without demo shortcuts", async () => {
+      const token = { Authorization: `Bearer ${marker}` };
+      const config = await fetch(tokenLocal + "/api/bookings/config", { headers: token });
+      assert.equal(config.status, 200);
+      assert.equal((await config.json()).paymentMode, "local");
+
+      const me = await fetch(tokenLocal + "/api/bookings/me", { headers: token });
+      assert.equal(me.status, 200);
+      const body = await me.json();
+      assert.equal(body.user.id, tutor.id);
+      assert.equal(body.demo, false);
+
+      const forged = await fetch(tokenLocal + "/api/bookings/me", {
+        headers: { "x-user-id": String(admin.id) },
+      });
+      assert.equal(forged.status, 401);
+    });
   } finally {
     for (const child of children) child.kill();
     const ids = users.map((account) => account.id);
