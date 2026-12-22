@@ -1,21 +1,50 @@
 % =====================================================================
-%  MÔ TẢ BẢNG CSDL – Phụ trách: Mạnh
-%  Mỗi dòng: tên\_trường & kiểu & PK/FK & ràng buộc & mô tả \\ \hline
-%  (dấu _ trong tên trường phải viết là \_ , VD: user\_id)
+%  MÔ TẢ BẢNG CSDL – Phụ trách: Đậu Đức Mạnh - 202416276
 % =====================================================================
 
-\subsubsection{Bảng \texttt{Timeslots}}
-\todo[Mạnh]{1--2 câu mô tả vai trò bảng Timeslots}
+\subsubsection{Bảng \texttt{weekly\_schedules}}
 
-\begin{bangcsdl}{Timeslots}{\todo[Mạnh]{mô tả ngắn}}{tab:db_timeslots}
-id & \todo[Mạnh]{} & PK & NOT NULL & \todo[Mạnh]{} \\ \hline
-\todo[Mạnh]{} & \todo[Mạnh]{} & & & \todo[Mạnh]{} \\ \hline
+Bảng \texttt{weekly\_schedules} lưu lịch rảnh hằng tuần của gia sư
+và thời gian học mong muốn của học viên. Mỗi người dùng có thể
+thiết lập lịch của mình bằng cách lựa chọn các ngày trong tuần,
+số buổi và khung giờ phù hợp. Thông tin này được sử dụng để
+gợi ý gia sư và kiểm tra lịch rảnh khi học viên gửi yêu cầu
+đặt lớp.
+
+\begin{bangcsdl}{weekly\_schedules}{Lịch rảnh hằng tuần của người dùng}{tab:db_schedules}
+userId & INTEGER & PK, FK & NOT NULL, $\rightarrow$ users(id) & Mã người dùng \\ \hline
+weekdays & INTEGER[] & & NOT NULL, 1--7 phần tử & Các ngày trong tuần (1 = Thứ Hai, ..., 7 = Chủ nhật) \\ \hline
+sessionsPerWeek & INTEGER & & NOT NULL, từ 1 đến 7 & Số buổi mỗi tuần \\ \hline
+startTime & TEXT & & NOT NULL, \texttt{HH:mm} & Giờ bắt đầu \\ \hline
+endTime & TEXT & & NOT NULL, sau giờ bắt đầu & Giờ kết thúc \\ \hline
+updatedAt & TIMESTAMP & & NOT NULL & Thời điểm cập nhật gần nhất \\ \hline
 \end{bangcsdl}
 
-\subsubsection{Bảng \texttt{Schedules}}
-\todo[Mạnh]{1--2 câu mô tả vai trò bảng Schedules}
+Trường \texttt{userId} vừa là khóa chính, vừa là khóa ngoại
+tham chiếu đến bảng \texttt{users}. Do đó, mỗi người dùng chỉ
+có một lịch rảnh tại một thời điểm. Khi người dùng thay đổi
+lịch, hệ thống cập nhật trực tiếp bản ghi hiện có.
 
-\begin{bangcsdl}{Schedules}{\todo[Mạnh]{mô tả ngắn}}{tab:db_schedules}
-id & \todo[Mạnh]{} & PK & NOT NULL & \todo[Mạnh]{} \\ \hline
-\todo[Mạnh]{} & \todo[Mạnh]{} & & & \todo[Mạnh]{} \\ \hline
+\subsubsection{Bảng \texttt{tutor\_slots}}
+
+Trong phiên bản trước của MindMatch, học viên có thể đặt
+từng buổi học dựa trên các khung giờ mà gia sư đã đăng tải.
+Mỗi bản ghi trong bảng \texttt{tutor\_slots} tương ứng với
+một khung giờ cụ thể, kèm theo mức học phí do gia sư đưa ra.
+
+\begin{bangcsdl}{tutor\_slots}{Thông tin khung giờ dạy của gia sư}{tab:db_timeslots}
+id & SERIAL & PK & NOT NULL, tự tăng & Mã khung giờ \\ \hline
+tutorId & INTEGER & FK & NOT NULL, $\rightarrow$ users(id) & Mã gia sư \\ \hline
+startsAt & TIMESTAMP & & NOT NULL & Thời điểm bắt đầu buổi học \\ \hline
+endsAt & TIMESTAMP & & NOT NULL, sau startsAt & Thời điểm kết thúc buổi học \\ \hline
+price & INTEGER & & NOT NULL, $\geq 50000$ & Học phí mỗi buổi (VNĐ) \\ \hline
 \end{bangcsdl}
+
+Cặp thuộc tính \texttt{(tutorId, startsAt)} được đặt ràng buộc
+\texttt{UNIQUE} để tránh trường hợp một gia sư đăng nhiều khung
+giờ có cùng thời điểm bắt đầu.
+
+Ở phiên bản hiện tại, nhóm đã chuyển sang hình thức đặt lớp
+định kỳ dựa trên lịch rảnh hằng tuần. Bảng \texttt{tutor\_slots}
+vẫn được giữ lại để phục vụ việc tra cứu các lượt đặt lịch
+trước đây.
