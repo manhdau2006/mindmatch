@@ -41,14 +41,18 @@ const owns = (req, booking) => {
 
 export function bookingRoutes(io) {
   function notify(booking, actorId) {
-    io?.to([
-      userRoom(booking.match.studentId),
-      userRoom(booking.match.tutorId),
-    ]).emit("booking_updated", {
-      actorId,
-      bookingId: booking.id,
-      status: booking.status,
-    });
+    try {
+      io?.to([
+        userRoom(booking.match.studentId),
+        userRoom(booking.match.tutorId),
+      ]).emit("booking_updated", {
+        actorId,
+        bookingId: booking.id,
+        status: booking.status,
+      });
+    } catch (error) {
+      console.error("Booking update broadcast failed", booking.id, error);
+    }
     return booking;
   }
   const router = Router();

@@ -160,7 +160,6 @@ export function RecurringRequestForm({
   );
   const [endDate, setEndDate] = useState("");
   const [validationError, setValidationError] = useState("");
-
   const [agreedTo, setAgreedTo] = useState(null);
   const [submission, setSubmission] = useState("idle");
   const submitting = useRef(false);
@@ -216,8 +215,8 @@ export function RecurringRequestForm({
     submitting.current = true;
     setSubmission("sending");
     try {
-      await onAction(async () => {
-        await request("/requests", "POST", {
+      const result = await onAction(async () => {
+        const booking = await request("/requests", "POST", {
           matchId: match.id,
           weekdays: selectedDays,
           startTime,
@@ -229,11 +228,10 @@ export function RecurringRequestForm({
           acceptanceFeeVnd: config.acceptanceFeeVnd,
         });
         setSubmission("sent");
-      }, (error) => {
-        setValidationError(error.message);
-      });
+        return booking;
+      }, (error) => setValidationError(error.message || "Không thể gửi yêu cầu đặt chỗ. Vui lòng thử lại."));
+      if (!result) setSubmission("idle");
     } finally {
-      setSubmission(state => state === "sending" ? "idle" : state);
       submitting.current = false;
     }
   }
@@ -800,10 +798,14 @@ function BookingSession({ currentUser, demoUI, demoId }) {
     if (!reviewAuth) return;
     let active = true;
     const socket = io(API_URL, { auth: socketAuth(reviewAuth) });
-    const refresh = () => load().catch((error) => {
-      if (active) setError(error.message);
-    });
+    const refresh = () => {
+      if (!active) return;
+      load().catch((error) => {
+        if (active) setError(error.message);
+      });
+    };
     const banned = () => {
+      if (!active) return;
       loadVersion.current++;
       setMe(null);
       setReviewTarget(null);
@@ -821,14 +823,19 @@ function BookingSession({ currentUser, demoUI, demoId }) {
     };
   }, [reviewAuth, load]);
 
-  async function act(task, onError = error => setError(error.message)) {
+  async function act(task, onError = (error) => setError(error.message)) {
     if (actionRef.current) return null;
     actionRef.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await task();
-      await load().catch(error => setError(error.message));
+      // A saved request remains successful even if the list refresh fails.
+      try {
+        await load();
+      } catch (error) {
+        setError(error.message);
+      }
       return result;
     } catch (error) {
       onError(error);
@@ -909,7 +916,9 @@ function BookingSession({ currentUser, demoUI, demoId }) {
       )}
       {me && config && (
         <>
-          {config.paymentMode === "disabled" && <p>Bạn có thể gửi yêu cầu. Thanh toán phí nhận lớp hiện chưa khả dụng.</p>}
+          {config.paymentMode === "disabled" && (
+            <p>Bạn có thể gửi yêu cầu đặt chỗ. Yêu cầu sẽ chờ xác nhận vì thanh toán phí nhận lớp chưa khả dụng.</p>
+          )}
           <div className="identity-row">
             <p>
               {me.user.name} · {roleLabels[me.user.role] || me.user.role}
