@@ -31,6 +31,7 @@ test("recurring requests capture consent and require the assigned tutor's consen
     match: { findUnique: async () => match },
     paymentConfig: { upsert: async () => ({ acceptanceFeeVnd: 100000 }) },
     booking: {
+      findFirst: async () => booking,
       findMany: async () => booking ? [booking] : [],
       findUnique: async () => booking,
       updateMany: async () => ({ count: 0 }),
@@ -65,7 +66,8 @@ test("recurring requests capture consent and require the assigned tutor's consen
   assert.equal(request.agreement.startDate, body.startDate);
   assert.ok(Date.parse(request.agreement.learnerAcceptedAt));
   assert.ok(request.agreement.terms.en.tuition && request.agreement.terms.vi.tuition);
-  await assert.rejects(createRecurringRequest(1, body), { status: 409 });
+  assert.equal((await createRecurringRequest(1, body)).id, request.id);
+  await assert.rejects(createRecurringRequest(1, { ...body, acceptanceFeeVnd: 50000 }), { status: 409 });
   assert.equal(writes, 1);
 
   const payment = { attemptId: "agreement-attempt-1", outcome: "success" };

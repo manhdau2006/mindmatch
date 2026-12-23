@@ -71,6 +71,7 @@ test('booking retries failed submissions, prevents duplicates, and refreshes on 
   const button = string => root.root.findAllByType('button').find(node => node.children.includes(string));
   await act(async () => button('Chọn lịch định kỳ').props.onClick());
   const submit = () => root.root.findByProps({ className: 'recurring-request-form' }).props.onSubmit({ preventDefault() {} });
+  await act(async () => root.root.findByProps({ type: 'checkbox', required: true }).props.onChange({ target: { checked: true } }));
   await act(async () => { submit(); submit(); });
   assert.equal(posts, 1);
   assert.equal(button('Đang gửi yêu cầu...').props.disabled, true);

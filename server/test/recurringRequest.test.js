@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { agreementVersion } from "../../shared/tutoringAgreement.js";
 import { prisma } from "../src/db.js";
 import { bookingRoutes } from "../src/routes/bookings.js";
 import { joinRooms } from "../src/chat.js";
@@ -33,6 +34,7 @@ test("token-mode requests remain pending and preserve booking and payment checks
   };
   const body = {
     matchId: match.id,
+    agreementAccepted: true, agreementVersion, acceptanceFeeVnd: 20000,
     weekdays: [1],
     startDate: vietnamDate(new Date(Date.now() + 86400000)),
     startTime: "14:00",
